@@ -1,0 +1,515 @@
+Gestor de Agenda
+
+______________________________________________________
+Entidades
+______________________________________________________
+
+Usuario:
+- id usuario
+- nombre
+- puesto
+- correo
+
+Equipo:
+- id equipo
+- titulo
+
+Usuario Equipo:
+- id usuario
+- id equipo
+
+Deadline:
+- id deadline
+- titulo
+- fecha limite
+- prioridad
+- descripción
+- estado
+
+Usuario Deadline:
+- id usuario
+- id deadline
+
+Evento:
+- id evento
+- titulo
+- fecha
+- hora
+- duración
+- ubicación
+- descripción
+
+Usuario Evento:
+- id usuario
+- id evento
+
+NOTA: prioridad es un número entero de 0 a 5, siendo 5 los más alto, 3 los medio, 1 bajo, etc.
+NOTA: estado solo puede ser asignada / en proceso / completada / cancelada
+______________________________________________________
+Acciones del agente
+______________________________________________________
+Consultas:
+
+- consulta_general (usuarios<opcional>, equipos<opcional>, estado<opcional>, tipo: all/eventos/deadlines, fecha<opcional>: dd/mm/yy, relativo: día/semana/mes) {"devuelve una lista con los títulos, fechas y ubicaciones de los eventos y/o los títulos, fechas, prioridades y estados de las deadlines ya sea del día en que se pregunta, de esa semana, de ese mes o de una fecha en especifico, si no hay forma de identificar es tiempo, usa por default la semana. Adicionalmente se puede filtrar por los usuarios que están relacionados: ya sea 'el mismo' para conocer su agenda personal, de otros usuarios específicos, de un equipo o en general. Tambien hay filtro por estado para deadlines"}
+
+- consulta_detallada_dia (usuarios<opcional>, equipos<opcional>, estado<opcional>, tipo: all/eventos/deadlines, fecha: dd/mm/yy) {"devuelve una lista con todos los detalles de los eventos y/o deadlines del día especifico. Pudiendo filtrarse por los usuarios que están relacionados: ya sea 'el mismo' para conocer su agenda personal, de otros usuarios específicos, de un equipo o en general. Tambien hay filtro por estado para deadlines"}
+
+- consulta_individual (titulo, fecha<opcional>) {"devuelve todos los detalles del evento en especifico"}
+
+- consultar_equipos (titulo<opcional>) {"devuelve una lista de todos los equipos y usuarios pertenecientes a esos equipos con el titulo proporcionado"}
+
+- consultar_usuarios (nombre<opcional>) {"devuelve una lista de todos usuarios o aquellos con el nombre"}
+
+Creación o Modificación (Requiere confirmación):
+
+- crear_deadline (titulo, usuarios, fecha, prioridad, descripción, estado) {"crea la deadline y devuelve OK"}
+
+- crear_evento (titulo, usuarios, fecha, hora, duración, ubicación, descripción) {"crea el evento y devuelve OK, pero si la fecha y hora se traslapa con otro Y hay algún usuario que se repita en ambos eventos devuelve el error"}
+
+- marcar_deadline (estado, id_deadline) {"Modifica el estado de esa deadline y devuelve OK"}
+
+- modificar_deadline (id_deadline, titulo<opcional>, usuarios<opcional>, fecha<opcional>, prioridad<opcional>, descripción<opcional>) {"modifica cualquier detalle de la deadline"}
+
+- modificar_evento (id_evento, titulo<opcional>, usuarios<opcional>, fecha<opcional>, hora<opcional>, duración<opcional>, ubicación<opcional>, descripción<opcional>) {"modifica cualquier detalle del evento"}
+
+- eliminar_deadline (id_deadline) {"elimina la deadline o devuelve error si no encuentra la deadline"}
+
+- eliminar_evento (id_evento) {"elimina el evento o devuelve error si no encuentra el evento"}
+
+______________________________________________________
+Memoria de agente
+______________________________________________________
+
+1. Historial público
+   Últimos mensajes visibles entre usuario y agente.
+
+2. Contexto de operación
+   Estado estructurado de la acción que se está realizando.
+
+3. Historial completo
+   Registro permanente para auditoría, no se envía al LLM.
+
+______________________________________________________
+Datos extra que se envían al agente
+______________________________________________________
+
+rol, contexto, funciones
+
+
+______________________________________________________
+Intenciones posibles
+______________________________________________________
+
+crear evento
+crear deadline
+modificar deadline
+modificar evento
+consultar
+eliminar evento
+eliminar deadline
+desconocido
+fuera de alcance
+
+______________________________________________________
+Estados de flujo
+______________________________________________________
+
+iniciado -> se acaba de crear la operación, es el primer mensaje del usuario en esta nueva operación
+recopilando datos -> estado donde el LLM requiere más información por parte del usuario para ejecutar alguna acción
+resolviendo ambigüedad -> estado donde el LLM no puede definir la intención o el plan a construir completo
+ejecutando acción -> estado cuando ya se definió la acción que se debe realizar
+completado -> el plan se cumplió con éxito y no hay más que hacer
+cancelado -> el usuario cancela la operación y decide no continuar
+error -> *Este solo lo marca el back end si es que llega a fallar algo con la conexión al LLM o situaciones así
+
+______________________________________________________
+Entidad: Operación
+______________________________________________________
+
+{
+  > 	id operación
+  >+ 	id usuario
+  >+	fecha
+  +x	plan: lista de multiples intenciones.
+  +x	estado del plan: intención que se resuelve actualmente del plan.  
+  +x	estado del flujo: se selecciona uno de los estados de flujo según los resultados
+  +x	datos recopilados
+  +x	datos faltantes
+  -+x	acción propuesta: llamar función | mandar mensaje
+  -	requiere confirmación: es true si la acción crea, modifica o elimina
+  -	confirmada: true | false
+  -+	resultado de herramientas: se acumulan los resultados de las multiples funciones ejecutadas
+}
+
+NOTA: los (>) representan los campos que solo se modifican la primera vez
+NOTA: los (+) representan los campos que el backend envía al LLM
+NOTA: los (x) representan los campos que devuelve el LLM y el backend aplica
+NOTA: los (-) representan los campos que el backend modifica por lógica propia
+
+______________________________________________________
+Construcción del plan
+______________________________________________________
+Primeramente es necesario identificar la intención final del usuario y los datos disponibles.
+Después, se identifica si se puede cumplir la intención con las herramientas disponibles.
+Si es posible, se identifica si faltan datos para usar la herramienta.
+Si los datos que faltan se consiguen preguntando al usuario entonces el plan se queda solo con la intención final y empieza con estado de flujo "recopilando_datos".
+Si los datos se pueden obtener consultando la base de datos con otras herramientas, se agrega la intención antes.
+______________________________________________________
+Ejemplos del flujo de operaciones
+______________________________________________________
+
+Op1. Crear un evento
+
+(user1): asigna una reunion con el equipo de desarrollo para mañana
+
+(back): busca si hay operaciones activas del día y del usuario, sino crea una y le manda al LLM parte de dicha operación, junto con el historial, prompt y pregunta
+  operación que crea: {
+    id_operacion:0, 
+    id_usuario: 1, 
+    fecha: 22/07/2026, 
+    plan: [desconocido], 
+    estado_plan: desconocido,
+    estado_flujo: iniciado
+    datos_recopilados: {}
+    datos_faltantes: {}
+    accion: null
+    resultados_herramientas: []
+  }
+  lo que envía al LLM: {
+    id_usuario: 1, 
+    fecha: 22/07/2026, 
+    plan: [desconocido], 
+    estado_plan: desconocido,
+    estado_flujo: iniciado
+    datos_recopilados: {}
+    datos_faltantes: {}
+    accion: null
+    resultados_herramientas: []
+  }
+
+(llm): analiza y devuelve JSON estructurado
+  { 
+    plan: [consultar, crear_evento], 
+    estado_plan: consultar,
+    estado_flujo: ejecutando_accion
+    datos_recopilados: {
+      equipo: desarrollo
+      fecha: 23/07/2026
+    }
+    datos_faltantes: {
+      titulo, 
+      usuarios, 
+      hora, 
+      duración
+      ubicación
+      descripción
+    }
+    accion: consultar_equipos("desarrollo")
+  }
+
+(back): actualiza operación, ejecuta la consulta solicitada y vuelve a llamar al LLM con:
+  {
+    id_usuario: 1, 
+    fecha: 22/07/2026, 
+    plan: [consultar, crear evento], 
+    estado_plan: consultar,
+    estado_flujo: ejecutando_accion
+    datos_recopilados: {
+      equipo: desarrollo
+      fecha: 23/07/2026
+    }
+    datos_faltantes: {
+      titulo, 
+      usuarios, 
+      hora, 
+      duración
+      ubicación
+      descripción
+    }
+    accion: null
+    resultados_herramientas: [
+      consultar_equipos("desarrollo"){
+        [
+        Equipo: {
+          id_equipo: 2
+          titulo: desarrollo
+  	  usuarios: [
+          {
+            id_usuario: 0,
+            nombre: Israel,
+            puesto: full stack,
+            correo: r@gmail.com
+          },
+          {
+            id_usuario: 1,
+            nombre: Erick,
+            puesto: front,
+            correo: e@gmail.com
+          },
+          ]
+        }
+        ]
+      }
+    ]
+  }
+
+(llm): actualiza operación
+  {
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: recopilando_datos
+    datos_recopilados: {
+      equipo: desarrollo
+      fecha: 23/07/2026
+      usuarios: [0: Israel, 1: Erick]
+    }
+    datos_faltantes: {
+      titulo, 
+      hora, 
+      duración,
+      ubicación,
+      descripción
+    }
+    accion: responder("Ya tengo claro quienes son los miembros del equipo de desarrollo, ahora solo falta el titulo, hora de inicio, duración, ubicación y descripción de la reunión. Con eso estará todo listo!")
+  }
+
+(back): actualiza operación y ejecuta acción
+
+(user1): sera una reunion de seguimiento, a las 3:30, solo 30 minutos por meets para revisar avances.
+
+(back): envía operación al LLM, prompt, historial y la respuesta del usuario
+
+(LLM): devuelve
+  {
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: ejecutando_accion,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 3:30,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: crear_evento(...)
+  }
+
+(back): actualiza operación, identifica que la acción requiere confirmación, envía mensaje "Confirmar la siguiente operación? Crear evento con titulo...", si hay un "Si" en su respuesta, entonces se ejecuta la acción y se envía al LLM la operación con los resultados actualizados:
+  {
+    id_usuario: 1, 
+    fecha: 22/07/2026, 
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: ejecutando_accion,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 3:30,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: null
+    resultados_herramientas: [
+      { 
+        accion: consultar_equipos("desarrollo")
+        resultado: [
+        Equipo: {
+          id_equipo: 2
+          titulo: desarrollo
+  	  usuarios: [
+          {
+            id_usuario: 0,
+            nombre: Israel,
+            puesto: full stack,
+            correo: r@gmail.com
+          },
+          {
+            id_usuario: 1,
+            nombre: Erick,
+            puesto: front,
+            correo: e@gmail.com
+          },
+          ]
+        }
+        ]
+      },
+      {
+        accion: crear_evento(...)
+	resultado: [error: "Traslape con la reunion 'practicas de programación' de usuarios [Erick], hora: 3:00, duración: 1 hr"]
+      }
+    ]
+  }
+Cualquier otra respuesta se enviaría:
+  {
+    id_usuario: 1, 
+    fecha: 22/07/2026, 
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: ejecutando_accion,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 3:30,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: null
+    resultados_herramientas: [
+      { 
+        accion: consultar_equipos("desarrollo")
+        resultado: [
+        Equipo: {
+          id_equipo: 2
+          titulo: desarrollo
+  	  usuarios: [
+          {
+            id_usuario: 0,
+            nombre: Israel,
+            puesto: full stack,
+            correo: r@gmail.com
+          },
+          {
+            id_usuario: 1,
+            nombre: Erick,
+            puesto: front,
+            correo: e@gmail.com
+          },
+          ]
+        }
+        ]
+      },
+      {
+        accion: crear_evento(...)
+	resultado: [no_confirmada: "Recorre la reunión a las 4"]
+      }
+    ]
+  }
+
+CASO A (se confirma la acción):
+
+(LLM): actualiza la operación
+  {
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: recolectando_datos,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 3:30,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: responder("Parece que no se puede crear la reunión porque el usuario Erick tiene otro compromiso de 3:00 a 4:00")
+   }
+
+(user1): recorre entonces la reunión para que empiece a las 4.
+
+Se mescla caso 1 con caso 2
+
+(LLM): actualiza la operación:
+  {
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: ejecutando_accion,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 4:00,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: crear_evento(...)
+  }
+
+(back): reconoce que requiere confirmación, repite el proceso y si confirma, actualiza:
+  {
+    id_usuario: 1, 
+    fecha: 22/07/2026, 
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: ejecutando_accion,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 3:30,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: null
+    resultados_herramientas: [
+      { 
+        accion: consultar_equipos("desarrollo")
+        resultado: [
+        Equipo: {
+          id_equipo: 2
+          titulo: desarrollo
+  	  usuarios: [
+          {
+            id_usuario: 0,
+            nombre: Israel,
+            puesto: full stack,
+            correo: r@gmail.com
+          },
+          {
+            id_usuario: 1,
+            nombre: Erick,
+            puesto: front,
+            correo: e@gmail.com
+          },
+          ]
+        }
+        ]
+      },
+      {
+        accion: crear_evento(...)
+	resultado: [no_confirmada: "Recorre la reunión a las 4"]
+      }, 
+      {
+        accion: crear_evento(...)
+	resultado: ["OK"]
+      }
+    ]
+  }
+
+(LLM):
+  {
+    plan: [crear_evento], 
+    estado_plan: crear_evento,
+    estado_flujo: completada,
+    datos_recopilados: {
+      equipo: desarrollo,
+      fecha: 23/07/2026,
+      usuarios: [0: Israel, 1: Erick],
+      titulo: seguimiento,
+      hora: 4:00,
+      duración: 30 min,
+      ubicación: meets,
+      descripción: revisar avances
+    }
+    datos_faltantes: {}
+    accion: responder("Reunión creada con éxito")
+  }

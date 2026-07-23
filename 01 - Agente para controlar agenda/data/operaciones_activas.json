@@ -1,0 +1,161 @@
+{
+  "0": {
+    "id_operacion": "76633064d879",
+    "id_usuario": 0,
+    "fecha": "22/07/2026",
+    "plan": [
+      "consultar"
+    ],
+    "estado_plan": "consultar",
+    "estado_flujo": "ejecutando_accion",
+    "datos_recopilados": {
+      "titulo": "Entrega de módulo de autenticación",
+      "fecha": "25/07/2026",
+      "tipo_consulta": "deadlines"
+    },
+    "datos_faltantes": [],
+    "accion_propuesta": null,
+    "requiere_confirmacion": false,
+    "confirmada": false,
+    "resultados_herramientas": [
+      {
+        "accion": "consulta_detallada_dia(tipo_consulta='eventos', fecha='24/07/2026')",
+        "resultado": {
+          "eventos": [
+            {
+              "id_evento": 1,
+              "titulo": "Retro semanal",
+              "fecha": "24/07/2026",
+              "hora": "10:00",
+              "duracion": 45,
+              "ubicacion": "Meets",
+              "descripcion": "Retrospectiva semanal del equipo de desarrollo.",
+              "usuarios": [
+                "Israel",
+                "Erick"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "accion": "consultar_usuarios(nombre='Sofía')",
+        "resultado": {
+          "usuarios": [
+            {
+              "id_usuario": 2,
+              "nombre": "Sofía",
+              "puesto": "Project Manager",
+              "correo": "sofia@example.com"
+            }
+          ]
+        }
+      },
+      {
+        "accion": "crear_evento(titulo='Evaluar un posible proyecto nuevo', usuarios=[0, 2], fecha='23/07/2026', hora='15:00', duracion_minutos=60, ubicacion='sala 2A', descripcion='Evaluar un posible proyecto nuevo')",
+        "resultado": {
+          "no_confirmada": "que sean solo 30 min"
+        }
+      },
+      {
+        "accion": "crear_evento(titulo='Evaluar un posible proyecto nuevo', usuarios=[0, 2], fecha='23/07/2026', hora='15:00', duracion_minutos=30, ubicacion='sala 2A', descripcion='Evaluar un posible proyecto nuevo')",
+        "resultado": {
+          "resultado": "OK",
+          "id_evento": 3
+        }
+      },
+      {
+        "accion": "consulta_general(usuarios=[0], tipo_consulta='all', fecha='22/07/2026', relativo='semana')",
+        "resultado": {
+          "eventos": [],
+          "deadlines": []
+        }
+      },
+      {
+        "accion": "consulta_detallada_dia(usuarios=[0, 2], tipo_consulta='eventos', fecha='23/07/2026')",
+        "resultado": {
+          "eventos": [
+            {
+              "titulo": "Evaluar un posible proyecto nuevo",
+              "fecha": "23/07/2026",
+              "hora": "15:00",
+              "duracion": 30,
+              "ubicacion": "sala 2A",
+              "descripcion": "Evaluar un posible proyecto nuevo",
+              "id_evento": 3,
+              "usuarios": [
+                "Israel",
+                "Sofía"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "accion": "consulta_general(tipo_consulta='all', fecha='22/07/2026', relativo='semana')",
+        "resultado": {
+          "eventos": [
+            {
+              "titulo": "Revisión de producto",
+              "fecha": "22/07/2026",
+              "hora": "17:00",
+              "ubicacion": "Sala 1"
+            }
+          ],
+          "deadlines": []
+        }
+      },
+      {
+        "accion": "consultar_usuarios()",
+        "resultado": {
+          "usuarios": [
+            {
+              "id_usuario": 0,
+              "nombre": "Israel",
+              "puesto": "Full Stack Developer",
+              "correo": "israel@example.com"
+            },
+            {
+              "id_usuario": 1,
+              "nombre": "Erick",
+              "puesto": "Frontend Developer",
+              "correo": "erick@example.com"
+            },
+            {
+              "id_usuario": 2,
+              "nombre": "Sofía",
+              "puesto": "Project Manager",
+              "correo": "sofia@example.com"
+            }
+          ]
+        }
+      },
+      {
+        "accion": "consulta_individual(titulo='modulo de autenticación', fecha='25/07/2026')",
+        "resultado": {
+          "error": "No se encontró ningún evento o deadline con título 'modulo de autenticación'."
+        }
+      },
+      {
+        "accion": "consulta_individual(titulo='Entrega de módulo de autenticación', fecha='25/07/2026')",
+        "resultado": {
+          "eventos": [],
+          "deadlines": [
+            {
+              "id_deadline": 0,
+              "titulo": "Entrega de módulo de autenticación",
+              "fecha_limite": "25/07/2026",
+              "prioridad": 4,
+              "descripcion": "Finalizar e integrar el módulo de autenticación de usuarios.",
+              "estado": "en_proceso",
+              "usuarios": [
+                "Israel",
+                "Erick"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

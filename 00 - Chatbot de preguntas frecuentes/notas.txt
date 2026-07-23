@@ -1,0 +1,127 @@
+NEGOCIO: PANADERIA
+
+_____________________________________________________________________
+1. Objetivo del proyecto 
+_____________________________________________________________________
+
+El asistente responderá preguntas como:
+
+¿A qué hora abren?
+¿Trabajan los domingos?
+¿Dónde están ubicados?
+¿Hacen pasteles personalizados?
+¿Tienen servicio a domicilio?
+¿Cómo puedo comunicarme?
+¿Puedo hacer un pedido por WhatsApp?
+
+_____________________________________________________________________
+2. Arquitectura 
+_____________________________________________________________________
+
+2.1 BASICA
+
+Usuario
+   ↓
+Interfaz de chat
+   ↓
+Gestor de conversación
+   ↓
+Identificación de la intención
+   ↓
+Búsqueda de información
+   ↓
+Validación de la respuesta
+   ↓
+Generación de respuesta
+   ↓
+Usuario
+
+2.2 ROBUSTA
+
+                    ┌───────────────┐
+                    │ Información negocio │
+                    │ horarios, ubicación │
+                    │ servicios, contacto │
+                    └────────┬──────┘
+                                 │
+Usuario → Interfaz → Orquestador → Buscador de información
+                         │                 │
+                         │                 ↓
+                         │          Información encontrada
+                         │                 │
+                         ↓                 ↓
+                 Historial/contexto → Generador de respuesta
+                                           │
+                                           ↓
+                                        Usuario
+_____________________________________________________________________
+3. Componentes
+_____________________________________________________________________
+
+3.1 interfaz
+	Web | WhatsApp | Redes sociales | App
+
+3.2 gestor / orquestador de conversaciones
+	LLM
+
+3.3 identificador de intención
+	consultar horario
+	consultar ubicación
+	consultar servicio
+	consultar contacto
+	saludo
+	despedida
+	pregunta desconocida
+	solicitar atención humana
+
+3.4 fuente de información del negocio
+	base de datos
+	json
+	documentos
+	dentro del prompt
+
+_____________________________________________________________________
+4. Registro de preguntas frecuentes
+_____________________________________________________________________
+
+Solo se registran como pregunta frecuente aquellas con intención detectada:
+	consultar horario
+	consultar ubicación
+	consultar servicio
+	consultar contacto
+	solicitar atención humana
+
+No son candidatas: saludo, despedida, pregunta desconocida (son conversacionales o no tienen respuesta validada, no aportan información reutilizable del negocio).
+
+| Campo                     | Contenido
+|        
+| Identificador             | FAQ-001                                                |
+| Categoría                 | Horarios                                               |
+| Pregunta principal        | ¿Cuál es el horario?                                   |
+| Variaciones               | ¿A qué hora abren?, ¿Cuándo cierran?
+|
+| Respuesta                 | Abrimos de lunes a sábado de...                        |
+| Fuente                    | base de conocimiento apartado A/B/C
+|
+| Última revisión           | 20 de julio de 2026 
+|
+| Estado                    | Activa                                                 
+
+_____________________________________________________________________
+5. Registro de conversación
+_____________________________________________________________________
+Fecha y hora
+Pregunta
+Intención detectada
+Fuente
+Respuesta
+Satisfacción
+
+_____________________________________________________________________
+6. Decisiones de diseño
+_____________________________________________________________________
+Solo guardar contexto de las últimas 4-6 interacciones
+Mantener la información en un JSON estructurado
+Historial de conversaciones en otro JSON
+Se tendrá otro JSON con el contador de preguntas frecuentes
+Se recomienda pregunta frecuente de forma aleatoria entre el top 3

@@ -1,0 +1,20 @@
+# Secretos
+.env
+!.env.example
+**/secrets.toml
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

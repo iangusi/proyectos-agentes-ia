@@ -1,0 +1,26 @@
+[
+  {
+    "id_deadline": 0,
+    "titulo": "Entrega de módulo de autenticación",
+    "fecha_limite": "25/07/2026",
+    "prioridad": 4,
+    "descripcion": "Finalizar e integrar el módulo de autenticación de usuarios.",
+    "estado": "en_proceso"
+  },
+  {
+    "id_deadline": 1,
+    "titulo": "Reporte mensual de producto",
+    "fecha_limite": "31/07/2026",
+    "prioridad": 3,
+    "descripcion": "Preparar el reporte mensual de métricas de producto.",
+    "estado": "completada"
+  },
+  {
+    "id_deadline": 2,
+    "titulo": "Corrección de bug crítico en pagos",
+    "fecha_limite": "23/07/2026",
+    "prioridad": 5,
+    "descripcion": "Corregir el bug crítico reportado en el flujo de pagos.",
+    "estado": "asignada"
+  }
+]

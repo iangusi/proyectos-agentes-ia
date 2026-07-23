@@ -1,0 +1,20 @@
+[
+  {
+    "id_usuario": 0,
+    "nombre": "Israel",
+    "puesto": "Full Stack Developer",
+    "correo": "israel@example.com"
+  },
+  {
+    "id_usuario": 1,
+    "nombre": "Erick",
+    "puesto": "Frontend Developer",
+    "correo": "erick@example.com"
+  },
+  {
+    "id_usuario": 2,
+    "nombre": "Sofía",
+    "puesto": "Project Manager",
+    "correo": "sofia@example.com"
+  }
+]

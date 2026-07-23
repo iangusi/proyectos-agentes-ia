@@ -1,0 +1,161 @@
+{
+  "consultar_horario": {
+    "horarios": {
+      "lunes": {
+        "apertura": "07:00",
+        "cierre": "20:00"
+      },
+      "martes": {
+        "apertura": "07:00",
+        "cierre": "20:00"
+      },
+      "miercoles": {
+        "apertura": "07:00",
+        "cierre": "20:00"
+      },
+      "jueves": {
+        "apertura": "07:00",
+        "cierre": "20:00"
+      },
+      "viernes": {
+        "apertura": "07:00",
+        "cierre": "20:00"
+      },
+      "sabado": {
+        "apertura": "07:00",
+        "cierre": "20:00"
+      },
+      "domingo": {
+        "apertura": "08:00",
+        "cierre": "14:00"
+      }
+    },
+    "dias_festivos": {
+      "horario_variable": true,
+      "recomendacion": "Confirmar el horario por WhatsApp antes de acudir."
+    }
+  },
+  "consultar_ubicacion": {
+    "nombre": "Panadería La Espiga Dorada",
+    "calle": "Avenida de los Panaderos",
+    "numero": "245",
+    "colonia": "Del Valle Centro",
+    "alcaldia": "Benito Juárez",
+    "ciudad": "Ciudad de México",
+    "codigo_postal": "03100",
+    "referencias": [
+      "A una cuadra del Parque de las Delicias.",
+      "Junto a una farmacia."
+    ],
+    "estacionamiento": {
+      "propio": false,
+      "alternativas": [
+        "Parquímetros en la zona.",
+        "Estacionamiento público a dos calles."
+      ]
+    }
+  },
+  "consultar_servicio": {
+    "productos": [
+      "Pan dulce",
+      "Pan salado",
+      "Pasteles",
+      "Pan integral",
+      "Productos sin azúcar"
+    ],
+    "pasteles_personalizados": {
+      "disponible": true,
+      "anticipacion_minima_dias": 3,
+      "requiere_anticipo": true,
+      "porcentaje_anticipo": 50,
+      "canal_para_solicitar": "WhatsApp",
+      "contacto": "55 0000 4826"
+    },
+    "servicio_domicilio": {
+      "disponible": true,
+      "radio_aproximado_km": 5,
+      "costo_variable": true,
+      "depende_de": [
+        "Distancia",
+        "Tamaño del pedido"
+      ],
+      "canal_para_solicitar": "WhatsApp",
+      "contacto": "55 0000 4826"
+    },
+    "pedidos_por_whatsapp": {
+      "disponible": true,
+      "datos_necesarios": [
+        "Productos",
+        "Cantidades",
+        "Fecha de entrega",
+        "Recoger en tienda o envío"
+      ],
+      "contacto": "55 0000 4826"
+    },
+    "pedidos_para_eventos": {
+      "disponible": true,
+      "anticipacion_recomendada_dias": 5,
+      "requiere_cotizacion": true
+    },
+    "productos_especiales": {
+      "pan_integral": true,
+      "productos_sin_azucar": true,
+      "productos_sin_gluten_certificados": false,
+      "advertencia": "No se garantiza ausencia de trazas de gluten.",
+      "disponibilidad_variable": true
+    },
+    "metodos_pago": [
+      "Efectivo",
+      "Tarjeta de débito",
+      "Tarjeta de crédito",
+      "Transferencia bancaria",
+      "Código QR"
+    ]
+  },
+  "consultar_contacto": {
+    "telefono": "55 0000 4826",
+    "whatsapp": "55 0000 4826",
+    "correo": "contacto@laespigadorada.example",
+    "instagram": "@laespigadorada_demo",
+    "facebook": "La Espiga Dorada Demo",
+    "horario_atencion_mensajes": {
+      "lunes_a_sabado": {
+        "inicio": "08:00",
+        "fin": "19:00"
+      },
+      "domingo": {
+        "inicio": "09:00",
+        "fin": "13:00"
+      }
+    }
+  },
+  "saludo": {
+    "informacion_disponible": [
+      "Horarios",
+      "Ubicación",
+      "Servicios",
+      "Formas de contacto"
+    ]
+  },
+  "despedida": {
+    "nombre_negocio": "Panadería La Espiga Dorada"
+  },
+  "pregunta_desconocida": {
+    "mensaje_base": "No existe información confirmada para responder.",
+    "accion_recomendada": "Ofrecer contacto humano.",
+    "canal_contacto": "WhatsApp",
+    "contacto": "55 0000 4826"
+  },
+  "solicitar_atencion_humana": {
+    "canales": [
+      {
+        "tipo": "WhatsApp",
+        "contacto": "55 0000 4826"
+      },
+      {
+        "tipo": "Teléfono",
+        "contacto": "55 0000 4826"
+      }
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "conversaciones": [
+    {
+      "id_conversacion": "e4a80774-bcf5-435a-b4b7-46efd73aa433",
+      "fecha": "2026-07-22T14:15:47.928023",
+      "mensajes": [
+        {
+          "id_mensaje": "d2686298-ba00-4a74-b892-9500c26a4b0a",
+          "hora": "2026-07-22T14:15:47.928061",
+          "contenido": "Hola, que venden?",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 1.0,
+          "contexto_utilizado": [],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Hola! En la Panadería La Espiga Dorada ofrecemos deliciosos productos como pan dulce, pan salado, pasteles, pan integral y productos sin azúcar. ¿Te gustaría saber más sobre alguno de nuestros productos?",
+          "respuesta_validada": true,
+          "informacion_faltante": [],
+          "requiere_atencion_humana": false,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v1",
+            "tiempo_respuesta_ms": 4706,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "0c076463-53a2-4e96-8d32-b7b45a69e163",
+          "hora": "2026-07-22T14:16:12.342970",
+          "contenido": "si, cuentame más",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 0.95,
+          "contexto_utilizado": [
+            "Hola, que venden?"
+          ],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Claro con mucho gusto! Además de nuestros deliciosos panes dulces y salados, contamos con servicio de pasteles personalizados con 3 días de anticipación, servicio a domicilio en un radio aproximado de 5 kilómetros, y pedidos especiales para eventos. Todos estos encargos los puedes hacer fácilmente a través de nuestro WhatsApp 55 0000 4826. ¿Hay algún producto o servicio en particular que te interese?",
+          "respuesta_validada": true,
+          "informacion_faltante": [],
+          "requiere_atencion_humana": false,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v1",
+            "tiempo_respuesta_ms": 1334,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "9f843335-db5e-47b0-83c4-dc1d23899cf7",
+          "hora": "2026-07-22T14:16:54.723230",
+          "contenido": "Son siempre por encargo?",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 0.95,
+          "contexto_utilizado": [
+            "Hola, que venden?",
+            "si, cuentame más"
+          ],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Hola! No todos nuestros productos son por encargo. En nuestra panadería siempre tenemos disponible una gran variedad de pan dulce, pan salado, pan integral y productos sin azúcar recién horneados para compra directa en tienda. Los pedidos por encargo aplican especialmente para pasteles personalizados, pedidos para eventos o cuando deseas apartar algo específico con anticipación a través de nuestro WhatsApp 55 0000 4826. ¿Te podemos ayudar con algún pedido en especial?",
+          "respuesta_validada": true,
+          "informacion_faltante": [],
+          "requiere_atencion_humana": false,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v1",
+            "tiempo_respuesta_ms": 1384,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "ccdfda39-d79d-4b43-949d-afb26f79a412",
+          "hora": "2026-07-22T14:17:59.217677",
+          "contenido": "Entonces, quisiera solicitarles un pastel de cumpleaños",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 1.0,
+          "contexto_utilizado": [
+            "si, cuentame más",
+            "Son siempre por encargo?"
+          ],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Con muchísimo gusto te ayudamos con tu pastel de cumpleaños! Te platico que los pasteles personalizados los elaboramos con un mínimo de 3 días de anticipación y requieren un anticipo del 50%. Puedes realizar tu pedido cómodamente a través de nuestro WhatsApp 55 0000 4826, proporcionándonos los detalles que deseas. ¿Te gustaría que te apoyemos a iniciar tu pedido por ese medio?",
+          "respuesta_validada": true,
+          "informacion_faltante": [],
+          "requiere_atencion_humana": false,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v1",
+            "tiempo_respuesta_ms": 1173,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "5dd61bd1-97b4-42cb-ad9b-c5f5d8a8d275",
+          "hora": "2026-07-22T14:18:24.627548",
+          "contenido": "si",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 0.95,
+          "contexto_utilizado": [
+            "Son siempre por encargo?",
+            "Entonces, quisiera solicitarles un pastel de cumpleaños"
+          ],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Excelente! Para iniciar tu pedido de pastel de cumpleaños, por favor contáctanos directamente por nuestro WhatsApp 55 0000 4826 con al menos 3 días de anticipación y los detalles de tu pastel. ¡Con mucho gusto te atenderemos!",
+          "respuesta_validada": true,
+          "informacion_faltante": [],
+          "requiere_atencion_humana": false,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v1",
+            "tiempo_respuesta_ms": 1231,
+            "error": false,
+            "detalle_error": ""
+          }
+        }
+      ],
+      "resultado_conversacion": {
+        "resuelta": false,
+        "escalada_a_humano": false,
+        "satisfaccion_general": null
+      }
+    },
+    {
+      "id_conversacion": "a9c82827-a51c-44c6-a049-92be1b8c894f",
+      "fecha": "2026-07-22T14:31:17.300225",
+      "mensajes": [
+        {
+          "id_mensaje": "655390a0-f14e-4819-856e-03e8cd108b23",
+          "hora": "2026-07-22T14:31:17.300279",
+          "contenido": "Que clase de panes venden?",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 1.0,
+          "contexto_utilizado": [],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Hola! En la Panadería La Espiga Dorada tenemos una deliciosa variedad para ti. Ofrecemos pan dulce, pan salado, pasteles, pan integral y deliciosos productos sin azúcar. ¡Te invitamos a probarlos! Recuerda que todas tus compras y pedidos debes hacerlos contactándonos directamente a través de nuestro WhatsApp 55 0000 4826.",
+          "respuesta_validada": true,
+          "informacion_faltante": [],
+          "requiere_atencion_humana": false,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v2",
+            "tiempo_respuesta_ms": 4746,
+            "error": false,
+            "detalle_error": ""
+          }
+        }
+      ],
+      "resultado_conversacion": {
+        "resuelta": false,
+        "escalada_a_humano": false,
+        "satisfaccion_general": null
+      }
+    }
+  ]
+}

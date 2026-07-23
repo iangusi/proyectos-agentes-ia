@@ -1,0 +1,38 @@
+[
+  {
+    "id_evento": 0,
+    "titulo": "Práctica de programación",
+    "fecha": "23/07/2026",
+    "hora": "15:00",
+    "duracion": 60,
+    "ubicacion": "Sala 2",
+    "descripcion": "Sesión de práctica de programación del equipo de desarrollo."
+  },
+  {
+    "id_evento": 1,
+    "titulo": "Retro semanal",
+    "fecha": "24/07/2026",
+    "hora": "10:00",
+    "duracion": 45,
+    "ubicacion": "Meets",
+    "descripcion": "Retrospectiva semanal del equipo de desarrollo."
+  },
+  {
+    "id_evento": 2,
+    "titulo": "Revisión de producto",
+    "fecha": "22/07/2026",
+    "hora": "17:00",
+    "duracion": 30,
+    "ubicacion": "Sala 1",
+    "descripcion": "Revisión de avances del equipo de producto."
+  },
+  {
+    "titulo": "Evaluar un posible proyecto nuevo",
+    "fecha": "23/07/2026",
+    "hora": "15:00",
+    "duracion": 30,
+    "ubicacion": "sala 2A",
+    "descripcion": "Evaluar un posible proyecto nuevo",
+    "id_evento": 3
+  }
+]

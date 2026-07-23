@@ -1,0 +1,77 @@
+{
+  "intenciones": [
+    {
+      "intención": "consultar_horario",
+      "preguntas": [
+        {
+          "pregunta": "¿Cuál es el horario de atención?",
+          "contador": 0,
+          "respuesta": "Abrimos de lunes a sábado de 07:00 a 20:00 y domingo de 08:00 a 14:00. En días festivos el horario puede variar, te recomendamos confirmar por WhatsApp.",
+          "fuentes_utilizadas": []
+        }
+      ]
+    },
+    {
+      "intención": "consultar_ubicacion",
+      "preguntas": [
+        {
+          "pregunta": "¿Dónde están ubicados?",
+          "contador": 0,
+          "respuesta": "Estamos en Avenida de los Panaderos 245, Col. Del Valle Centro, Benito Juárez, CDMX, a una cuadra del Parque de las Delicias, junto a una farmacia.",
+          "fuentes_utilizadas": []
+        }
+      ]
+    },
+    {
+      "intención": "consultar_servicio",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué servicios y productos ofrecen?",
+          "contador": 3,
+          "respuesta": "¡Hola! En la Panadería La Espiga Dorada tenemos una deliciosa variedad para ti. Ofrecemos pan dulce, pan salado, pasteles, pan integral y deliciosos productos sin azúcar. ¡Te invitamos a probarlos! Recuerda que todas tus compras y pedidos debes hacerlos contactándonos directamente a través de nuestro WhatsApp 55 0000 4826.",
+          "fuentes_utilizadas": [
+            "consultar_servicio"
+          ]
+        },
+        {
+          "pregunta": "Entonces, quisiera solicitarles un pastel de cumpleaños",
+          "contador": 2,
+          "respuesta": "¡Con muchísimo gusto te ayudamos con tu pastel de cumpleaños! Te platico que los pasteles personalizados los elaboramos con un mínimo de 3 días de anticipación y requieren un anticipo del 50%. Puedes realizar tu pedido cómodamente a través de nuestro WhatsApp 55 0000 4826, proporcionándonos los detalles que deseas. ¿Te gustaría que te apoyemos a iniciar tu pedido por ese medio?",
+          "fuentes_utilizadas": [
+            "consultar_servicio"
+          ]
+        },
+        {
+          "pregunta": "Son siempre por encargo?",
+          "contador": 1,
+          "respuesta": "¡Hola! No todos nuestros productos son por encargo. En nuestra panadería siempre tenemos disponible una gran variedad de pan dulce, pan salado, pan integral y productos sin azúcar recién horneados para compra directa en tienda. Los pedidos por encargo aplican especialmente para pasteles personalizados, pedidos para eventos o cuando deseas apartar algo específico con anticipación a través de nuestro WhatsApp 55 0000 4826. ¿Te podemos ayudar con algún pedido en especial?",
+          "fuentes_utilizadas": [
+            "consultar_servicio"
+          ]
+        }
+      ]
+    },
+    {
+      "intención": "consultar_contacto",
+      "preguntas": [
+        {
+          "pregunta": "¿Cómo puedo comunicarme con ustedes?",
+          "contador": 0,
+          "respuesta": "Puedes escribirnos al WhatsApp/teléfono 55 0000 4826 o encontrarnos como @laespigadorada_demo en Instagram.",
+          "fuentes_utilizadas": []
+        }
+      ]
+    },
+    {
+      "intención": "solicitar_atencion_humana",
+      "preguntas": [
+        {
+          "pregunta": "¿Puedo hablar con una persona?",
+          "contador": 0,
+          "respuesta": "Con gusto te comunico con una persona del equipo. Puedes escribirnos por WhatsApp o llamarnos al 55 0000 4826.",
+          "fuentes_utilizadas": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+[
+  { "id_usuario": 0, "id_equipo": 0 },
+  { "id_usuario": 1, "id_equipo": 0 },
+  { "id_usuario": 2, "id_equipo": 1 },
+  { "id_usuario": 2, "id_equipo": 0 }
+]
