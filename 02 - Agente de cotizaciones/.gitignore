@@ -1,0 +1,5 @@
+# Credenciales y archivos generados propios de este proyecto
+credentials/
+pdfs_generados/
+.pytest_cache/
+*.egg-info/

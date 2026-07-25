@@ -1,0 +1,46 @@
+[
+  {
+    "id_producto": "PROD-101",
+    "nombre": "Laptop Ultrabook TechNova Pro 14",
+    "categoria": "Laptop",
+    "descripcion": "Laptop ligera de alta gama para desarrollo y productividad.",
+    "especificaciones": "Pantalla 14 pulgadas IPS FHD, Procesador Intel Core i5 de 13ª gen, 16GB RAM DDR5, 512GB SSD NVMe, Windows 11 Pro.",
+    "precio": 16499.00,
+    "disponibilidad": "disponible",
+    "garantia": "1 año con fabricante y 1 año adicional con TechNova.",
+    "activo": true
+  },
+  {
+    "id_producto": "PROD-102",
+    "nombre": "Cámara Web HD 1080p StreamMaster",
+    "categoria": "cámara",
+    "descripcion": "Cámara web con micrófono incorporado para videollamadas y streaming.",
+    "especificaciones": "Resolución 1080p a 30fps, enfoque automático, ángulo de visión de 90°, conexión USB 2.0 Plug & Play.",
+    "precio": 899.00,
+    "disponibilidad": "disponible",
+    "garantia": "6 meses contra defectos de fábrica.",
+    "activo": true
+  },
+  {
+    "id_producto": "PROD-103",
+    "nombre": "Router Wi-Fi 6 Mesh Gigabit",
+    "categoria": "router",
+    "descripcion": "Sistema de red mallada para cobertura total en oficinas o hogares grandes.",
+    "especificaciones": "Tecnología Wi-Fi 6 (802.11ax), doble banda simultánea AX3000, 3 puertos Gigabit Ethernet por nodo.",
+    "precio": 2499.00,
+    "disponibilidad": "disponible",
+    "garantia": "1 año de garantía directa.",
+    "activo": true
+  },
+  {
+    "id_producto": "PROD-104",
+    "nombre": "Monitor Curvo LED 27 pulgadas 144Hz",
+    "categoria": "monitor",
+    "descripcion": "Monitor gamer y de diseño con alta tasa de refresco.",
+    "especificaciones": "Panel VA curvo 1500R, resolución 1920x1080, tiempo de respuesta 1ms, puertos HDMI y DisplayPort.",
+    "precio": 4299.00,
+    "disponibilidad": "no disponible",
+    "garantia": "1 año con proveedor.",
+    "activo": true
+  }
+]

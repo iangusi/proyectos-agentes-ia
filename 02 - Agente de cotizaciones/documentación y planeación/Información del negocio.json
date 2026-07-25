@@ -1,0 +1,154 @@
+[
+  {
+    "id_informacion": "INFO-001",
+    "categoria": "empresa",
+    "titulo": "Quiénes somos",
+    "contenido": "TechNova Solutions es una microempresa de Ciudad de México dedicada a la venta de equipo de cómputo, redes y accesorios, además de ofrecer soporte técnico, mantenimiento, configuración e instalaciones básicas para hogares y pequeños negocios.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-002",
+    "categoria": "pago",
+    "titulo": "Métodos de pago aceptados",
+    "contenido": "Aceptamos tarjetas de crédito y débito Visa, Mastercard y American Express, transferencias SPEI y pagos en efectivo en tienda. Para pedidos especiales o servicios programados puede solicitarse un anticipo del 50%. La validación de pagos y anticipos siempre la realiza una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-003",
+    "categoria": "entrega",
+    "titulo": "Opciones de entrega y recolección",
+    "contenido": "El cliente puede recoger su compra sin costo en la tienda o solicitar entrega local en Ciudad de México y zonas cercanas. El costo se estima según la distancia por carretera desde la tienda hasta el destino. Las entregas fuera de la cobertura habitual requieren confirmación de una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-004",
+    "categoria": "garantia",
+    "titulo": "Términos generales de garantía",
+    "contenido": "Los productos incluyen la garantía indicada en su ficha. Para solicitar una revisión se requiere comprobante de compra, número de serie cuando aplique y una descripción del problema. La aceptación o resolución de una garantía debe ser confirmada por una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-005",
+    "categoria": "devolucion",
+    "titulo": "Proceso de devoluciones",
+    "contenido": "Las devoluciones pueden solicitarse dentro de los 14 días naturales posteriores a la entrega. El producto debe conservar sus accesorios y no presentar daños por mal uso. Toda devolución se revisa y autoriza de forma manual.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-006",
+    "categoria": "cancelacion",
+    "titulo": "Cancelación de pedidos y servicios",
+    "contenido": "Un pedido puede cancelarse sin penalización mientras no haya sido preparado para entrega. Un servicio puede cancelarse mientras el técnico no haya iniciado el traslado o el trabajo. Los casos posteriores deben revisarse con una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-007",
+    "categoria": "descuento",
+    "titulo": "Descuentos y promociones",
+    "contenido": "Se aplica un 10% de descuento en compras de productos superiores a $20,500 MXN. El descuento no se combina con otras promociones y debe ser calculado por el sistema. Cualquier descuento especial requiere autorización de una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-008",
+    "categoria": "servicio",
+    "titulo": "Soporte técnico y servicios",
+    "contenido": "TechNova Solutions ofrece mantenimiento preventivo de hardware, instalación de sistemas operativos y software, configuración de equipos y redes, recuperación básica de datos y soporte remoto o a domicilio. Los servicios con precio tentativo requieren una revisión antes de confirmar el costo final.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-009",
+    "categoria": "ubicacion",
+    "titulo": "Ubicación de la tienda",
+    "contenido": "La tienda de demostración se encuentra en Av. Universidad 1000, colonia Santa Cruz Atoyac, alcaldía Benito Juárez, C.P. 03310, Ciudad de México.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-010",
+    "categoria": "horario",
+    "titulo": "Horario de tienda",
+    "contenido": "La tienda abre de lunes a viernes de 9:00 a 19:00 horas y los sábados de 10:00 a 15:00 horas. Los domingos permanece cerrada. Los horarios pueden cambiar en días festivos.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-011",
+    "categoria": "horario",
+    "titulo": "Horario de atención humana y del asistente",
+    "contenido": "El asistente virtual puede recibir mensajes las 24 horas. La atención de una persona está disponible de lunes a viernes de 9:00 a 18:00 horas y los sábados de 10:00 a 14:00 horas. Los mensajes recibidos fuera de ese horario se conservan para su revisión posterior.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-012",
+    "categoria": "contacto",
+    "titulo": "Canales de atención",
+    "contenido": "La atención principal se realiza por WhatsApp y directamente en tienda. Los documentos como cotizaciones y comprobantes, pueden enviarse por WhatsApp o en tienda.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-013",
+    "categoria": "cobertura",
+    "titulo": "Cobertura de entregas y visitas técnicas",
+    "contenido": "Las entregas y visitas técnicas se ofrecen normalmente dentro de Ciudad de México y hasta 30 km desde la tienda. Los destinos ubicados a más de 20 km se debe advertir que estan sujetos a disponibilidad y criterio de la persona encargada, y los destinos a más de 30 km deben escalarse a una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-014",
+    "categoria": "traslado",
+    "titulo": "Cálculo estimado de entrega o visita",
+    "contenido": "El costo estimado se calcula con la distancia por carretera desde la tienda: de 0 a 5 km cuesta $80 MXN; más de 5 y hasta 10 km cuesta $130 MXN; más de 10 y hasta 20 km cuesta $220 MXN. Distancias superiores a 20 km requieren confirmación humana. El importe es una estimación para el prototipo.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-015",
+    "categoria": "cotizacion",
+    "titulo": "Vigencia y alcance de las cotizaciones",
+    "contenido": "Las cotizaciones tienen una vigencia de 7 días naturales. Una cotización es únicamente una propuesta y no representa un pedido confirmado. La aceptación final debe revisarse con una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-016",
+    "categoria": "atencion",
+    "titulo": "Tiempo estimado de respuesta humana",
+    "contenido": "Cuando el asistente escala una conversación, una persona normalmente responde dentro de las siguientes 2 horas hábiles. El tiempo puede variar según la carga de trabajo y el tipo de solicitud.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-017",
+    "categoria": "datos_cliente",
+    "titulo": "Datos necesarios para atender una solicitud",
+    "contenido": "Para preparar una cotización se solicita nombre, productos o servicios de interés y cantidades. Para entregas o visitas también se requiere dirección. El asistente no debe solicitar contraseñas, NIP, datos sensibles de tarjetas ni credenciales bancarias.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-018",
+    "categoria": "facturacion",
+    "titulo": "Solicitud de factura",
+    "contenido": "El cliente puede solicitar factura proporcionando nombre o razón social, RFC, régimen fiscal, código postal fiscal, uso de CFDI y correo electrónico. La emisión de la factura la realiza una persona.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  },
+  {
+    "id_informacion": "INFO-019",
+    "categoria": "privacidad",
+    "titulo": "Uso de datos del cliente",
+    "contenido": "Los datos compartidos se utilizan únicamente para atender consultas, preparar cotizaciones, coordinar entregas o servicios y dar seguimiento a solicitudes. El agente debe evitar pedir información que no sea necesaria para la operación.",
+    "activo": true,
+    "ultima_actualizacion": "2026-07-24"
+  }
+]

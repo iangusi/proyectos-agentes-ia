@@ -170,6 +170,126 @@
         "escalada_a_humano": false,
         "satisfaccion_general": null
       }
+    },
+    {
+      "id_conversacion": "305cc953-cb7d-4c5d-8ff4-86e78ce9a4fc",
+      "fecha": "2026-07-23T14:47:04.479663",
+      "mensajes": [
+        {
+          "id_mensaje": "a26e9d7e-fe68-40bb-af30-d72a8517601d",
+          "hora": "2026-07-23T14:47:04.479703",
+          "contenido": "quiero un pastel de conejitos tienes1'+",
+          "intencion_detectada": "consultar_servicio",
+          "confianza_intencion": 0.95,
+          "contexto_utilizado": [],
+          "fuentes_consultadas": [
+            "consultar_servicio"
+          ],
+          "respuesta_generada": "¡Hola! Claro que sí elaboramos deliciosos pasteles personalizados para ti y tus eventos. Tenemos una gran variedad de opciones, aunque para saber si contamos con la temática exacta de conejitos o realizar pedidos, te invitamos a contactarnos directamente por nuestro WhatsApp al 55 0000 4826. Recuerda que los pasteles personalizados requieren una anticipación mínima de 3 días y un 50% de anticipo. ¡Te esperamos con muchísimo gusto!",
+          "respuesta_validada": false,
+          "informacion_faltante": [
+            "tematica_especifica_conejitos"
+          ],
+          "requiere_atencion_humana": true,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v2",
+            "tiempo_respuesta_ms": 4922,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "8708d243-ad93-4f48-a93a-9a101b16eca6",
+          "hora": "2026-07-23T14:47:43.405718",
+          "contenido": "tinenes una foto?",
+          "intencion_detectada": "pregunta_desconocida",
+          "confianza_intencion": 0.85,
+          "contexto_utilizado": [
+            "quiero un pastel de conejitos tienes1'+"
+          ],
+          "fuentes_consultadas": [
+            "pregunta_desconocida",
+            "consultar_contacto"
+          ],
+          "respuesta_generada": "\u0016¡Hola! No tengo fotos disponibles por este medio, pero con muchísimo gusto puedes contactarnos por WhatsApp al 55 0000 4826 para enviarte imágenes de nuestros deliciosos productos y pasteles personalizados. \u0016¡Te esperamos con la mejor atención!",
+          "respuesta_validada": false,
+          "informacion_faltante": [
+            "fotografias de productos"
+          ],
+          "requiere_atencion_humana": true,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v2",
+            "tiempo_respuesta_ms": 1264,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "8a3fde34-a3d8-4f3f-8ddb-f3ffc92ca870",
+          "hora": "2026-07-23T14:49:53.052657",
+          "contenido": "sabes quien soy?",
+          "intencion_detectada": "pregunta_desconocida",
+          "confianza_intencion": 1.0,
+          "contexto_utilizado": [
+            "quiero un pastel de conejitos tienes1'+",
+            "tinenes una foto?"
+          ],
+          "fuentes_consultadas": [
+            "pregunta_desconocida"
+          ],
+          "respuesta_generada": "¡Hola! Como asistente virtual de la Panadería La Espiga Dorada, no tengo acceso a tu información personal. ¡Solo sé que eres un cliente muy especial! Si necesitas conocer nuestros horarios, ubicación o quieres hacer un pedido especial, recuerda que puedes contactarnos por WhatsApp al 55 0000 4826 para una atención más personalizada. ¡Estamos para servirte!",
+          "respuesta_validada": false,
+          "informacion_faltante": [
+            "datos_usuario"
+          ],
+          "requiere_atencion_humana": true,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v2",
+            "tiempo_respuesta_ms": 1316,
+            "error": false,
+            "detalle_error": ""
+          }
+        },
+        {
+          "id_mensaje": "1b689260-6238-420e-b639-85fa0d072360",
+          "hora": "2026-07-23T14:50:32.657911",
+          "contenido": "cuentame un chiste?",
+          "intencion_detectada": "pregunta_desconocida",
+          "confianza_intencion": 1.0,
+          "contexto_utilizado": [
+            "tinenes una foto?",
+            "sabes quien soy?"
+          ],
+          "fuentes_consultadas": [
+            "pregunta_desconocida"
+          ],
+          "respuesta_generada": "¡Hola! Me encantaría contarte un chiste, pero por ahora solo estoy aquí para ayudarte con información sobre nuestra deliciosa Panadería La Espiga Dorada, nuestros horarios, ubicación y productos. Para cualquier duda especial, te sugiero que nos contactes por WhatsApp al 55 0000 4826, donde con mucho gusto te atenderemos personalmente.",
+          "respuesta_validada": false,
+          "informacion_faltante": [
+            "chistes"
+          ],
+          "requiere_atencion_humana": true,
+          "satisfaccion": 5,
+          "auditoria": {
+            "modelo_utilizado": "gemini-3.5-flash-lite",
+            "version_prompt": "v2",
+            "tiempo_respuesta_ms": 1550,
+            "error": false,
+            "detalle_error": ""
+          }
+        }
+      ],
+      "resultado_conversacion": {
+        "resuelta": false,
+        "escalada_a_humano": false,
+        "satisfaccion_general": null
+      }
     }
   ]
 }

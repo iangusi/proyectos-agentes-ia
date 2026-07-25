@@ -1,0 +1,30 @@
+[
+  {
+    "nombre": "Instalación de Sistema Operativo y Software Base",
+    "descripcion": "Formateo, instalación limpia de Windows o Linux, controladores actualizados y paquetería básica de software (navegadores, ofimática, reproductores).",
+    "precio": 450.00,
+    "tipo_precio": "fijo",
+    "activo": true
+  },
+  {
+    "nombre": "Mantenimiento Preventivo de Hardware",
+    "descripcion": "Limpieza interna profunda de componentes, cambio de pasta térmica en procesador (CPU/GPU) y optimización de ventilación.",
+    "precio": 600.00,
+    "tipo_precio": "fijo",
+    "activo": true
+  },
+  {
+    "nombre": "Configuración de Red Local y Puntos de Acceso",
+    "descripcion": "Visita técnica o asesoría remota para configurar routers, extensores de rango, seguridad de red Wi-Fi y cableado estructurado básico.",
+    "precio": 850.00,
+    "tipo_precio": "tentativo",
+    "activo": true
+  },
+  {
+    "nombre": "Recuperación de Datos en Discos Dañados",
+    "descripcion": "Análisis lógico o físico de unidades de almacenamiento (HDD/SSD/USB) para rescate de archivos perdidos.",
+    "precio": 1200.00,
+    "tipo_precio": "tentativo",
+    "activo": true
+  }
+]

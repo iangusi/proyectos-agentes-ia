@@ -1,0 +1,608 @@
+Agente de cotiza
+Agente de cotizaciones por WhatsApp para una microempresa tecnológica
+
+1. Objetivo
+
+Construir un agente que atienda prospectos y clientes por WhatsApp para:
+
+- Resolver preguntas sobre la empresa, productos, servicios, entregas, pagos y políticas.
+- Descubrir las necesidades del cliente.
+- Buscar y recomendar productos o servicios.
+- Crear y modificar cotizaciones no confirmadas.
+- Consultar cotizaciones 
+- Generar y enviar cotizaciones en PDF.
+- Registrar la intención del cliente de aceptar una cotización.
+- Escalar a un humano cualquier situación relacionada con compromisos reales, dinero, pedidos, quejas, devoluciones o excepciones.
+- Permitir que un administrador consulte y gestione la información mediante WhatsApp.
+- Pausar o reactivar al agente para clientes específicos.
+
+Se usará:
+- WhatsApp como interfaz.
+- Gemini con function calling.
+- Google Sheets como almacenamiento.
+- Google Drive para los PDF (descartado durante la implementación: la cuenta de servicio de Google no tiene cuota de almacenamiento propia y la cuenta del usuario es Gmail personal, no Workspace; se reemplazó por el envío del PDF como documento nativo adjunto de WhatsApp).
+- Un backend como responsable de permisos, validaciones y ejecución.
+
+---
+
+2. Estructura de Google Sheets
+
+Se utilizará un solo archivo con diferentes pestañas. Cada pestaña funcionará como una tabla.
+
+2.1 Administradores
+
+Números autorizados para utilizar el modo administrativo.
+
+id_administrador.  • Identificador interno
+nombre.                  • Nombre del empresario
+telefono.                 • Número autorizado de WhatsApp
+activo.                     • Permite habilitar o retirar acceso
+
+El backend consulta esta tabla antes de llamar al LLM.
+Número reconocido → modo administrador
+Número no reconocido → modo cliente
+
+2.2 Clientes
+
+Representa prospectos y clientes que escriben por WhatsApp.
+
+id_cliente.                          • Identificador interno
+telefono.                            • Identificador principal en WhatsApp
+nombre.                             • Nombre, cuando se conozca
+tipo.                                    • prospecto / cliente
+fecha_primer_contacto.  • Primer mensaje recibido
+fecha_ultimo_contacto.   • Última interacción
+
+2.3 Información del negocio
+
+Contiene información oficial que el agente puede consultar.
+
+id_informacion.           • Identificador
+categoria.                     • empresa / pago / entrega / garantía / devolución / cancelación / descuento / servicio
+titulo.                            • Nombre del tema
+contenido.                   • Información oficial
+activo.                          • Determina si puede utilizarse
+ultima_actualizacion. • Control de vigencia
+
+2.4 Productos
+
+Catálogo de productos autorizados.
+
+id_producto.          • Identificador
+nombre.                 • Nombre comercial
+categoria.              • Laptop, cámara, router, monitor, etc.
+descripcion.           • Descripción corta
+especificaciones.  • Características principales
+precio.                    • Precio vigente
+disponibilidad.      • disponible / no disponible
+garantia.                • Garantía informativa
+activo.                    • Permite mostrar u ocultar el producto
+
+2.5 Servicios
+
+Servicios que pueden agregarse a una cotización.
+
+nombre.          • Nombre del servicio
+descripcion.   • Qué incluye
+precio.             • Precio base
+tipo_precio.    • fijo / tentativo
+activo.             • Disponibilidad del servicio
+
+2.6 Conversaciones
+
+Representa la relación activa con un número de WhatsApp.
+
+id_conversacion.             • Identificador
+tipo_interlocutor.            • cliente / administrador
+id_interlocutor.                • ID del cliente o administrador
+telefono.                           • Número de WhatsApp
+estado_agente.                • activo / pausado
+id_caso_activo.                • Caso humano relacionado, si existe
+id_cotizacion_activa.       • Cotización en borrador actual
+resumen_contexto.         • Resumen estructurado de la conversación
+previous_interaction_id. • Última interacción de Gemini
+fecha_ultimo_mensaje.   • Última actividad
+fecha_pausa.                    • Momento del escalamiento
+fecha_reactivacion.         • Última reactivación
+
+2.7 Casos y escalamientos
+
+Solicitudes que necesitan intervención humana.
+
+id_caso.                        • Identificador
+id_cliente.                    • Cliente relacionado
+id_conversacion.         • Conversación
+id_cotizacion.              • Cotización relacionada, si existe
+tipo.                               • confirmación / pago / cancelación / devolución / reembolso / garantía / queja / otro
+motivo.                          • Razón del escalamiento
+resumen.                       • Información preparada para el empresario
+estado.                          • abierto / resuelto
+fecha_escalamiento    • Inicio
+ultima_actualizacion.  • Último cambio
+nota_reactivacion.       • Contexto proporcionado al reactivar
+
+2.8 Mensajes
+
+Historial público completo.
+
+id_mensaje.             • Identificador
+id_conversacion.     • Conversación relacionada
+origen.                      • cliente / agente / administrador
+contenido.                • Texto del mensaje
+tipo_contenido.       • texto / imagen / documento
+archivo_url                • Enlace cuando exista archivo
+fecha_hora.               • Momento del mensaje
+
+2.9 Cotizaciones
+
+Cabecera general de la cotización.
+
+id_cotizacion.                  • Identificador
+id_cliente.                        • Cliente relacionado
+id_cotizacion_anterior.   • Versión previa, cuando exista
+estado.                              • borrador / enviada / confirmacion_solicitada / confirmada / cancelada / expirada
+fecha_creacion.                • Fecha de creación
+vigencia.                            • Fecha límite
+costo_prod_serv.              • Subtotal de productos y servicios 
+tipo_entrega.                    • en_tienda / a_direccion
+direccion_entrega.           • dirección de entrega o instalación 
+costo_entrega.                 • Costo adicional
+descuento.                        • Descuento autorizado
+total.                                  • Total calculado
+pdf_url.                              • (En desuso) Se planeó para el archivo almacenado en Drive; el PDF ahora se envía directo como documento nativo de WhatsApp y este campo ya no se completa
+
+Una cotización confirmada nunca se sobrescribe. Cualquier modificación crea una nueva versión.
+Solo se permite una cotización activa por conversación (borrador, enviada),si el cliente quiere hacer una otra cotización sin aceptar la primera, se modifica el estado a cancelada.
+
+2.10 Detalle de cotización
+
+Productos y servicios incluidos.
+
+id_detalle.           • Identificador
+id_cotizacion.     • Cotización relacionada
+tipo_item.           • producto / servicio
+id_item.               • ID del producto o servicio
+descripcion.        • Nombre guardado al cotizar
+cantidad.             • Número de unidades
+precio_unitario.  • Precio utilizado
+tipo_precio.        • fijo / tentativo 
+subtotal.              • Cantidad por precio
+
+Se guarda la descripción y el precio dentro del detalle porque el catálogo podría cambiar posteriormente.
+
+2.11 Auditoría del agente 
+
+Registra decisiones internas, herramientas y errores.
+
+id_auditoria.         • Identificador
+fecha_hora.           • Momento
+id_conversacion.  • Conversación relacionada
+tipo_evento.          • llamada_llm / function_call / resultado_funcion / cambio_estado / error
+modelo.                 • Modelo utilizado
+herramienta.        • Función solicitada
+entrada_min.        • Parámetros relevantes
+salida_min.           • Resultado relevante 
+error.                     • Detalle cuando falle
+
+No es necesario guardar repetidamente el prompt completo, solo los datos variables relevantes.
+
+---
+
+3. Relaciones principales
+
+Cliente
+  ├── Conversaciones
+  │      ├── Mensajes
+  │      └── Casos
+  │
+  ├── Cotizaciones
+          └── Detalle de cotización
+
+La auditoría puede relacionarse con cualquier conversación.
+
+---
+
+4. Flujo general 
+
+4.1 Recepción del mensaje
+
+WhatsApp recibe mensaje
+        ↓
+Webhook lo entrega al backend
+        ↓
+Backend identifica el teléfono
+        ↓
+Consulta Administradores
+        ↓
+Determina modo cliente o administrador
+
+Después:
+
+1. Guarda el mensaje.
+2. Busca o crea la conversación.
+3. Consulta su estado.
+- Si el agente está pausado:
+No se llama a Gemini para generar una respuesta al cliente.
+El backend:
+   Actualiza la fecha de actividad.
+   Notifica al empresario.
+   Mantiene al agente en silencio.
+<El agente continúa funcionando para los demás clientes.>
+- si el agente está activo:
+ Recupera el contexto necesario:
+    Caso activo.
+    Cotización activa
+    Resumen de contexto
+    Último "previous_interaction_id".
+
+---
+
+5. Primera llamada a Gemini de cliente 
+PROMPT_CLIENT
+
+Instrucción del sistema:
+- Rol.
+- Forma de responder.
+- Límites de autoridad.
+- Reglas de recomendación.
+- Casos de escalamiento.
+- Prohibición de inventar precios o políticas.
+- Reglas para utilizar herramientas.
+- Regla de silencio después del escalamiento.
+
+Herramientas disponibles
+- Consultar empresa.
+- Buscar productos.
+- Consultar producto.
+- Comparar productos.
+- Consultar servicios.
+- Consultar políticas.
+- Consultar entregas.
+- Consultar pagos.
+- Crear cotización.
+- Consultar cotización.
+- Agregar o eliminar conceptos.
+- Modificar cotización.
+- Generar PDF.
+- Solicitar confirmación.
+- Escalar a humano.
+En modo administrador:
+
+Contexto estructurado
+{
+Fecha y hora actual
+Identidad del cliente
+Estado del agente
+Resumen de la conversación
+Cotización activa
+Caso activo, si aplica
+Mensaje del usuario
+Historial
+}
+Se guarda el "previous_interaction_id". Este identificador permite continuar la conversación sin reenviar manualmente todo el historial.
+Aun así, Google Sheets conserva el historial completo porque la memoria de Gemini no debe ser la fuente oficial del negocio.
+
+---
+
+6. Posibles respuestas de Gemini
+
+Gemini puede devolver:
+A. Una respuesta final
+B. Una llamada a función
+C. Varias llamadas independientes
+
+---
+
+7. Cuando Gemini responde directamente
+
+El backend:
+
+1. Guarda la respuesta.
+2. La envía por WhatsApp.
+3. Actualiza "previous_interaction_id".
+4. Actualiza el resumen de contexto si fue necesario.
+5. Registra la llamada en auditoría.
+
+---
+
+8. Cuando Gemini solicita una herramienta
+
+El backend:
+
+1. Comprueba que la herramienta esté permitida.
+2. Valida los parámetros.
+3. Consulta Google Sheets.
+4. Registra el function call.
+5. Registra el resultado.
+6. Vuelve a llamar a Gemini.
+
+---
+
+9. Segunda llamada después de una herramienta
+
+Se envía:
+
+previous_interaction_id
+resultado de la función
+instrucción del sistema
+herramientas disponibles
+estado de negocio actualizado
+
+Las instrucciones del sistema y las herramientas deben volver a declararse porque son parámetros propios de cada interacción; "previous_interaction_id" conserva la conversación, pero no reutiliza automáticamente esos parámetros.
+
+---
+
+10. Bucle de herramientas
+
+Llamada a Gemini
+       ↓
+¿Respuesta final?
+ ├── Sí → enviar al usuario
+ └── No → function call
+              ↓
+        Backend ejecuta
+              ↓
+        Devuelve resultado
+              ↓
+        Nueva llamada a Gemini
+
+El ciclo continúa hasta que:
+
+- Gemini produce una respuesta final.
+- Se necesita información del usuario.
+- Se escala a un humano.
+- Ocurre un error.
+- Se alcanza el máximo de iteraciones.
+
+Para evitar ciclos infinitos:
+
+Máximo: 5 llamadas consecutivas por mensaje.
+
+Si se supera:
+
+- Se registra el error.
+- No se ejecutan más acciones.
+- Se ofrece una respuesta segura o se escala.
+
+---
+
+11. Acciones de cotización
+
+Pueden ejecutarse directamente:
+- Crear borrador.
+- Agregar producto.
+- Quitar producto.
+- Cambiar cantidad.
+- Cambiar tipo de entrega.
+- Regenerar PDF.
+
+Después de cada acción, la herramienta devuelve la cotización completa actualizada.
+
+Gemini recibe:
+Productos actuales
+Cantidades
+Subtotal
+Entrega
+Descuento
+Total
+Estado
+
+Cuando el cliente acepta
+
+Gemini solicita:
+solicitar_confirmacion_cotizacion
+
+El backend:
+1. Cambia el estado a "confirmacion_solicitada".
+2. Crea un caso.
+3. Pausa al agente.
+4. Notifica al empresario.
+5. Devuelve el resultado a Gemini.
+6. Gemini genera el último mensaje para el cliente.
+
+Después de enviarlo, no vuelve a responder hasta que el administrador lo reactive.
+
+---
+
+12. Escalamiento
+
+Casos obligatorios:
+
+- Confirmar una cotización.
+- Pago de pedido.
+- Reembolso.
+- Devolución.
+- Cancelación o modificacion de cotización ya en solicitando confirmación o confirmada.
+- Descuento especial.
+- Queja.
+- Garantía.
+- Cliente que solicita una persona.
+- Información insuficiente o conflicto.
+
+Flujo:
+
+Gemini detecta caso
+        ↓
+escalar_a_humano
+        ↓
+Backend crea caso
+        ↓
+Backend pausa conversación
+        ↓
+Gemini envía mensaje final
+        ↓
+Agente queda en silencio
+
+---
+
+13. Modo administrador
+
+Cuando el remitente está en la tabla "Administradores", el backend utiliza:
+PROMPT_ADMIN
+
+Y entrega herramientas administrativas:
+- Buscar cliente.
+- Consultar conversación.
+- Consultar casos.
+- Consultar cotizaciones.
+- Modificar cotizaciones.
+- Crear una nueva versión.
+- Confirmar cotización.
+- Marcar caso.
+- Pausar agente.
+- Reactivar agente.
+
+No se carga automáticamente una cotización. El administrador debe identificar:
+
+- Cliente.
+- Número.
+- Cotización.
+- Caso.
+
+Gemini puede utilizar herramientas consecutivas:
+
+buscar_cliente
+        ↓
+consultar_cotizaciones_cliente
+        ↓
+modificar_cotizacion
+
+Las acciones sensibles requieren confirmación del administrador antes de ejecutarse.
+
+---
+
+15. Mensajes humanos al cliente
+
+Cuando el empresario responde, el mensaje debe pasar por el backend para poder:
+
+- Enviarlo a WhatsApp.
+- Guardarlo en "Mensajes".
+- Marcar su origen como "administrador".
+- Actualizar el caso.
+- Actualizar la última interacción humana.
+
+El agente no redacta ni modifica el mensaje.
+
+---
+
+16. Pausa del agente
+
+Cuando se escala:
+
+estado_agente = pausado
+
+A partir de ese momento:
+
+- Se siguen guardando los mensajes.
+- Se notifica al empresario.
+- No se generan respuestas automáticas.
+- No se llama a Gemini para contestar al cliente.
+
+---
+
+17. Reactivación
+
+El empresario solicita:
+
+«Reactiva al agente para el cliente 55…»
+
+El backend:
+
+1. Valida al administrador.
+2. Actualiza "estado_agente = activo".
+3. Guarda quién lo reactivó.
+4. Guarda la nota de reactivación.
+5. Mantiene el caso con su estado actual.
+6. Limpia el "previous_interaction_id" anterior.
+
+La reactivación no envía automáticamente un mensaje al cliente. El agente espera a que el cliente vuelva a escribir.
+
+---
+
+18. Primera llamada después de reactivar
+
+No se recomienda continuar directamente con la antigua cadena de Gemini porque:
+
+- Pudo haber intervención humana.
+- Cambiaron cotizaciones o pedidos.
+- El asunto anterior puede seguir abierto.
+- El siguiente mensaje puede corresponder a un tema diferente.
+
+Se crea una nueva interacción y se envía un paquete de recuperación:
+
+Resumen del caso anterior
+Estado actual del caso
+Cotización relacionada
+Última respuesta humana
+Nota de reactivación
+Últimos cuatro mensajes públicos
+Nuevo mensaje del cliente
+
+Gemini clasifica el mensaje como:
+
+continuación del caso
+nuevo tema
+consulta general
+nuevo escalamiento
+
+Así puede volver a ser útil sin asumir que el asunto anterior está resuelto.
+
+---
+
+19. Política de memoria y tokens
+
+Guardar
+
+En Google Sheets:
+
+- Todos los mensajes.
+- Todos los casos.
+- Todas las cotizaciones.
+- Auditoría.
+- Resumen de conversación.
+- Estado del agente.
+
+Enviar normalmente a Gemini
+
+- Mensaje nuevo.
+- Resumen estructurado.
+- Cotización activa.
+- Caso relevante.
+- "previous_interaction_id".
+
+Enviar al iniciar o reiniciar una cadena
+
+- Resumen.
+- Últimos cuatro mensajes.
+- Contexto comercial.
+- Estado actual.
+
+No se envía:
+
+- Todo el catálogo.
+- Todo el historial.
+- Todas las cotizaciones.
+- Toda la auditoría.
+- Todos los resultados anteriores de herramientas.
+
+La información grande se obtiene mediante function calling cuando se necesita.
+
+---
+
+20. Resumen del ciclo completo
+
+1. WhatsApp recibe mensaje.
+2. Backend identifica remitente.
+3. Backend determina permisos.
+4. Guarda el mensaje.
+5. Recupera conversación y estado.
+6. Si está pausado, notifica y no responde.
+7. Si está activo, prepara contexto.
+8. Llama a Gemini.
+9. Gemini responde o solicita herramienta.
+10. Backend ejecuta la herramienta.
+11. Vuelve a llamar a Gemini con el resultado.
+12. El ciclo continúa hasta obtener respuesta final.
+13. Guarda mensaje, estado, interacción y auditoría.
+14. Envía la respuesta por WhatsApp.
+

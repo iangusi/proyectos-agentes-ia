@@ -48,6 +48,14 @@
           "fuentes_utilizadas": [
             "consultar_servicio"
           ]
+        },
+        {
+          "pregunta": "quiero un pastel de conejitos tienes1'+",
+          "contador": 1,
+          "respuesta": "¡Hola! Claro que sí elaboramos deliciosos pasteles personalizados para ti y tus eventos. Tenemos una gran variedad de opciones, aunque para saber si contamos con la temática exacta de conejitos o realizar pedidos, te invitamos a contactarnos directamente por nuestro WhatsApp al 55 0000 4826. Recuerda que los pasteles personalizados requieren una anticipación mínima de 3 días y un 50% de anticipo. ¡Te esperamos con muchísimo gusto!",
+          "fuentes_utilizadas": [
+            "consultar_servicio"
+          ]
         }
       ]
     },

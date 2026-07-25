@@ -1,0 +1,156 @@
+# Plan de acción del proyecto
+
+## Fase 1. Arquitectura, contratos y configuraciones
+
+* WhatsApp Cloud API para recibir y enviar mensajes.
+* Gemini API con function calling.
+* Google Sheets API para leer y modificar datos.
+* Generación de cotizaciones en PDF (planeado originalmente con Google Drive y Google Docs; se descartó durante la implementación porque la cuenta de servicio de Google no tiene cuota de almacenamiento propia, y se reemplazó por el envío del PDF como documento nativo de WhatsApp).
+* Google Maps Routes API para calcula distancia y tiempo de entrega
+* Variables de entorno, credenciales y permisos.
+
+En esta fase solo se valida que cada conexión funcione; todavía no se construye el agente completo.
+
+**Resultado:** pruebas individuales exitosas para cada API.
+
+---
+
+## Fase 2. Crear la estructura de Google Sheets
+
+Crear las pestañas definidas en la documentación:
+* Administradores.
+* Clientes.
+* Información del negocio.
+* Productos.
+* Servicios.
+* Conversaciones.
+* Mensajes.
+* Cotizaciones.
+* Detalle de cotización.
+* Casos y escalamientos.
+* Auditoría.
+
+Agregar datos de prueba de los archivos JSON
+
+**Resultado:** Google Sheets funcionando como fuente de verdad del sistema.
+
+---
+
+## Fase 3. Construir el backend funcional
+
+* Identificar cliente o administrador por número.
+* Consultar productos, servicios y políticas.
+* Crear y modificar cotizaciones.
+* Calcular subtotales, descuentos, costo de entrega y total.
+* Generar versiones de cotización.
+* Crear PDF y enviarlo como documento nativo de WhatsApp (originalmente se planeó almacenarlo en Drive, pero se descartó por problemas de permisos/cuota de la cuenta de servicio).
+* Crear pedidos mínimos.
+* Registrar casos y escalamientos.
+* Pausar y reactivar al agente.
+* Guardar mensajes y auditoría.
+
+Cada función debe poder probarse directamente con parámetros conocidos.
+
+**Resultado:** todas las operaciones funcionan aunque todavía no exista conversación inteligente.
+
+---
+
+## Fase 4. Implementar Gemini y function calling
+
+Conectar Gemini al catálogo de herramientas.
+
+Crear dos configuraciones:
+
+### Modo cliente
+
+Puede:
+
+* Consultar información.
+* Buscar y comparar productos.
+* Recomendar soluciones.
+* Crear y modificar cotizaciones no confirmadas.
+* Generar PDF.
+* Solicitar confirmación.
+* Escalar a una persona.
+
+### Modo administrador
+
+Puede:
+
+* Consultar clientes, cotizaciones y casos.
+* Modificar cotizaciones.
+* Crear nuevas versiones.
+* Pausar o reactivar al agente.
+* Resolver o actualizar casos.
+
+El backend debe validar toda llamada antes de ejecutarla. Gemini selecciona herramientas y redacta respuestas, pero no controla permisos ni cálculos.
+
+**Resultado:** el agente puede mantener conversaciones y encadenar llamadas a herramientas.
+
+---
+
+## Fase 5. Implementar estado, pausa y reactivación
+
+Agregar el manejo de continuidad:
+
+* Recuperar la conversación del número.
+* Consultar si existe una cotización activa.
+* Enviar a Gemini un resumen pequeño del contexto.
+* Mantener el identificador de la interacción anterior.
+* Pausar respuestas cuando exista un escalamiento.
+* Seguir almacenando mensajes mientras esté pausado.
+* Permitir únicamente al administrador reactivar al agente.
+* Reiniciar el contexto de Gemini después de una intervención humana.
+* Recuperar resumen, caso, cotización y últimos mensajes al reactivarse.
+
+**Resultado:** el agente conserva contexto sin depender de reenviar todo el historial.
+
+---
+
+## Fase 6. Integrar WhatsApp
+
+Conectar el flujo completo:
+
+```text
+Mensaje de WhatsApp
+→ webhook
+→ identificación del remitente
+→ recuperación del estado
+→ llamada a Gemini
+→ function calling
+→ ejecución en backend
+→ nueva llamada a Gemini
+→ respuesta por WhatsApp
+```
+
+Agregar también:
+
+* Envío de PDF.
+* Notificaciones al administrador.
+* Mensajes finales antes del escalamiento.
+* Silencio automático cuando el agente esté pausado.
+
+**Resultado:** experiencia completa desde WhatsApp.
+
+---
+
+# Aspectos que deben destacarse
+
+## El backend conserva el control
+
+Gemini puede comprender, recomendar y solicitar funciones. El backend debe controlar:
+
+* Permisos.
+* Estados.
+* Cálculos.
+* Modificaciones.
+* Confirmaciones.
+* Pausas.
+* Auditoría.
+
+## No se utiliza LangGraph
+
+El alcance puede resolverse con:
+* Gemini function calling.
+* Un bucle controlado en el backend.
+* Estado guardado en Google Sheets.
