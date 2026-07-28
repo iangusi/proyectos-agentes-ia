@@ -1,0 +1,262 @@
+Concepto
+El objetivo es ayudar al lector a comprender qué ocurre, dónde ocurre, quién participa y cómo evoluciona cada personaje.
+Alcance
+El sistema tendría únicamente cuatro módulos:
+Línea de tiempo global.
+Cronología individual de personajes.
+Fichas de personajes.
+Chat sobre el contenido del libro.
+El libro se cargaría completo o capítulo por capítulo. El usuario indicaría hasta qué capítulo ha leído para evitar spoilers.
+Arquitectura general
+Libro o capítulos
+        ↓
+Procesamiento narrativo
+├── división en capítulos y escenas
+├── extracción de personajes
+├── extracción de lugares
+├── extracción de eventos
+├── relaciones entre personajes
+└── análisis conductual
+        ↓
+Almacenamiento
+├── texto y documentos
+├── base vectorial
+└── base estructurada
+        ↓
+Servicios
+├── línea de tiempo global
+├── cronología de personajes
+├── ficha de personaje
+└── chat RAG
+        ↓
+Interfaz visual
+
+Necesitamos dos representaciones del libro:
+Texto vectorizado: para buscar escenas y responder preguntas.
+Información estructurada: para construir líneas de tiempo, relaciones y fichas.
+Qdrant no debe encargarse de todo. Se usaría principalmente para recuperación semántica.
+Componentes
+1. Ingesta del libro
+El usuario carga un EPUB, PDF o TXT.
+El sistema guarda:
+Obra
+└── Capítulos
+    └── Escenas
+        └── Fragmentos
+
+La unidad narrativa principal debe ser la escena, no únicamente un chunk de tamaño fijo.
+Una escena normalmente conserva:
+Lugar.
+Personajes presentes.
+Punto de vista.
+Evento principal.
+Posición dentro del capítulo.
+Después, cada escena puede dividirse en chunks más pequeños para embeddings.
+2. Extracción narrativa
+Un LLM recibe cada escena y devuelve información estructurada.
+Personajes
+Nombre.
+Alias.
+Descripción.
+Estado actual.
+Relaciones.
+Acciones relevantes.
+Lugares
+Nombre.
+Alias.
+Región.
+Tipo de lugar.
+Escenas relacionadas.
+Eventos
+Qué ocurrió.
+Quién participó.
+Dónde ocurrió.
+Cuándo ocurrió.
+Causa inmediata.
+Consecuencia.
+Importancia narrativa.
+Evidencia textual.
+
+La extracción debe usar salida estructurada, no texto libre.
+Dos tipos de tiempo
+Esta es una de las decisiones más importantes.
+Orden narrativo
+El orden en el que el lector recibe la información.
+Capítulo 1 → capítulo 2 → capítulo 3
+
+Tiempo dentro de la historia
+El momento real en el que ocurre el acontecimiento.
+Un recuerdo mostrado en el capítulo 20 podría haber ocurrido diez años antes.
+Cada evento debe guardar ambos:
+orden_narrativo
+tiempo_historia_estimado
+
+Cuando el libro no ofrece una fecha exacta, se usan relaciones:
+Antes de otro evento.
+Después de otro evento.
+Simultáneo.
+Momento desconocido.
+Fecha aproximada.
+Función 1: línea de tiempo global
+La línea global mostraría los acontecimientos principales en el orden de la historia o en el orden de lectura.
+
+Cada rama representa una localización o región.
+Un evento incluiría:
+Título.
+Breve descripción.
+Capítulo.
+Lugar.
+Personajes.
+Importancia.
+Escena de origen.
+Cuando dos eventos suceden aproximadamente al mismo tiempo en lugares diferentes, aparecen en paralelo.
+Cómo se genera
+Recuperar eventos hasta el capítulo leído.
+Ordenarlos temporalmente.
+Agruparlos por lugar.
+Identificar eventos simultáneos.
+Calcular los cambios de localización.
+Entregar nodos y conexiones al frontend.
+El backend entrega JSON y el frontend dibuja la línea.
+Función 2: cronología de personajes
+Cada personaje tendría su propia línea narrativa.
+
+Cuando dos personajes participan en el mismo evento, sus líneas se cruzan.
+Datos requeridos
+Personaje
+Evento
+Rol dentro del evento
+Lugar
+Orden temporal
+Personajes relacionados
+Fuente
+
+El rol puede ser:
+Protagonista.
+Participante.
+Testigo.
+Mencionado.
+Afectado indirectamente.
+Esto evita mostrar que dos personajes “se encontraron” cuando uno solo fue mencionado por otro.
+Función 3: ficha de personaje
+La ficha combina información estructurada y análisis mediante LLM.
+Información factual
+Nombres y alias.
+Familia o afiliaciones.
+Lugares visitados.
+Primera aparición.
+Último capítulo leído.
+Relaciones.
+Eventos principales.
+Estado conocido.
+Personalidad y conducta
+Se puede generar una descripción general del personaje en las primeras apariciones. Y una línea de evolución del análisis conforme avanza la historia.
+
+Función 4: chat
+El chat usaría RAG, pero enriquecido con los datos estructurados.
+Ejemplos:
+¿Por qué este personaje tomó esa decisión?
+¿Cuándo se conocieron estos dos personajes?
+¿Qué ocurrió en Invernalia mientras Jon estaba en el Muro?
+¿Cómo ha cambiado la conducta de Sansa hasta este capítulo?
+Flujo del chat
+Pregunta
+   ↓
+Clasificación
+├── pregunta factual
+├── comparación
+├── cronología
+├── personalidad
+└── interpretación
+   ↓
+Recuperación
+├── base vectorial
+├── eventos estructurados
+├── personajes
+└── relaciones
+   ↓
+Generación de respuesta
+   ↓
+Citas por capítulo y escena
+
+Ejemplo
+Para:
+¿Cuándo se conocieron Arya y Gendry?
+El sistema no necesita depender completamente del embedding. Puede consultar primero eventos donde ambos aparecen y después recuperar la escena original para verificar y citar.
+Eso sería un RAG híbrido:
+Consulta estructurada
++
+Búsqueda vectorial
++
+LLM
+
+Almacenamiento recomendado
+Todo puede mantenerse alojado en línea.
+Qdrant Cloud
+Guardar:
+Embedding de chunks.
+Texto del fragmento.
+Identificadores de obra, capítulo y escena.
+Personajes mencionados.
+Lugar.
+Punto de vista.
+Supabase
+Guardar información estructurada:
+Libros.
+Capítulos.
+Escenas.
+Personajes.
+Alias.
+Lugares.
+Eventos.
+Participación de personajes.
+Relaciones.
+Rasgos y evidencias.
+Progreso del lector.
+Almacenamiento de archivos
+Supabase Storage o Google Drive para:
+EPUB.
+PDF.
+TXT original.
+Texto extraído. 
+Control de spoilers
+Aunque no sea un módulo separado, es indispensable.
+Cada usuario guarda:
+book_id
+last_read_chapter
+
+Todas las consultas deben incluir:
+chapter_number <= last_read_chapter
+
+Esto aplica a:
+Chat.
+Fichas.
+Relaciones.
+Líneas de tiempo.
+Resultados semánticos.
+El LLM nunca debería recibir fragmentos posteriores al progreso del lector.
+Pipeline por capítulo
+Cuando se agrega un capítulo:
+1. Extraer texto.
+2. Detectar escenas.
+3. Crear chunks.
+4. Generar embeddings.
+5. Detectar personajes y alias.
+6. Detectar lugares.
+7. Extraer eventos.
+8. Asociar participantes.
+9. Actualizar relaciones.
+10. Actualizar perfiles conductuales.
+11. Guardar todo.
+
+Para libros extensos, el procesamiento debe ser incremental. No se vuelve a analizar toda la obra cada vez.
+Decisiones clave
+Las visualizaciones salen de datos estructurados, no directamente del RAG.
+El chat usa vectores y consultas estructuradas.
+Los eventos deben conservar evidencia textual.
+Los personajes deben resolverse mediante nombre canónico y alias.
+Se debe separar orden narrativo de tiempo de la historia.
+Los rasgos de personalidad son interpretaciones respaldadas, no hechos.
+El progreso del lector debe filtrar absolutamente todas las consultas.
+El LLM extrae y resume, pero la base de datos conserva la estructura estable.
+

@@ -1,0 +1,222 @@
+Grabaciones
+Arquitectura general del chat
+Usuario pregunta
+        |
+        ↓
+Query Understanding
+        |
+        ↓
+Retrieval Strategy
+        |
+        ├── Vector Search (texto)
+        |
+        ├── Database Query (datos estructurados)
+        |
+        ├── Graph Query (relaciones)
+        |
+        └── Timeline Query (eventos)
+        |
+        ↓
+Context Assembly
+        |
+        ↓
+LLM Response
+        |
+        ↓
+Respuesta al usuario
+Step 1 — query_analysis
+Objetivo
+Entender qué tipo de pregunta está haciendo el usuario para decidir cómo buscar información.
+No responde todavía.
+Entrada
+Pregunta del usuario:
+Ejemplo:
+"¿Por qué Arya decidió escapar de Harrenhal?"
+Proceso
+El LLM clasifica la intención:
+{
+ "intent": "character_motivation",
+ "entities": [
+   "Arya",
+   "Harrenhal"
+ ],
+ "time_reference": null
+}
+Otros ejemplos:
+Pregunta:
+"¿Quiénes son los hermanos de Jon Snow?"
+Resultado:
+{
+ "intent": "relationship_query",
+ "entity": "Jon Snow"
+}
+Pregunta:
+"¿Qué pasó después de la boda roja?"
+Resultado:
+{
+ "intent": "timeline_query",
+ "event": "Boda Roja"
+}
+Step 2 — knowledge_retrieval
+Aquí está la parte interesante.
+Dependiendo de la intención se consultan diferentes fuentes.
+Caso 1: Pregunta sobre eventos
+Ejemplo:
+"¿Qué pasó cuando Ned Stark llegó a Desembarco?"
+Usamos:
+Timeline + Vector DB
+Buscamos:
+Timeline
+Evento:
+Ned llega a Desembarco
+
+Capítulo:
+...
+
+Participantes:
+Ned
+Robert
+Cersei
+Vector Search
+Buscamos escenas relacionadas:
+Chunk 152
+Chunk 153
+Chunk 154
+Para obtener el contexto original del libro.
+Resultado:
+Contexto estructurado:
+- Evento X
+- Personajes involucrados
+
+Contexto textual:
+- Fragmentos originales
+Caso 2: Pregunta sobre personajes
+Ejemplo:
+"Cuéntame la evolución de Jaime Lannister"
+Usamos:
+Character Timeline + Character State
+Consultamos:
+character_timelines
+Resultado:
+Jaime
+
+Inicio:
+Caballero de la Guardia Real
+
+Evento:
+Capturado por Stark
+
+Evento:
+Viaja con Brienne
+
+Evento:
+Cambia su visión moral
+Además:
+character_states
+Para conocer:
+Ubicación.
+Relaciones.
+Estado actual.
+Caso 3: Pregunta sobre relaciones
+Ejemplo:
+"¿Cuál era la relación entre Jon y Ned?"
+Usamos:
+Grafo
+Buscamos:
+Nodo:
+Jon
+
+Relaciones:
+    |
+    └── Ned
+Resultado:
+Jon
+ |
+ | hijo_bastardo_de
+ |
+Ned
+Después buscamos escenas donde esa relación sea relevante.
+Caso 4: Pregunta abierta
+Ejemplo:
+"Explícame la historia de Juego de Tronos"
+Aquí no sabemos exactamente qué necesita.
+Usaríamos una combinación:
+Vector Search
++
+Timeline
++
+Graph
+El agente decide.
+Step 3 — context_assembly
+Después de recuperar información, construimos el contexto final para el LLM.
+Ejemplo:
+Pregunta:
+¿Por qué Arya escapó de Harrenhal?
+
+
+Información estructurada:
+
+Personaje:
+Arya Stark
+
+Eventos relevantes:
+- Capturada en Harrenhal
+- Trabajó como sirvienta
+- Planeó escapar
+
+
+Relaciones:
+- Gendry
+- Jaqen H'ghar
+
+
+Fragmentos del libro:
+
+"...."
+"...."
+Step 4 — response_generation
+El LLM genera la respuesta.
+El prompt tendría reglas como:
+Responder únicamente con información encontrada.
+Diferenciar hechos de interpretación.
+No inventar información.
+Indicar capítulo/evento cuando sea posible.
+Ejemplo de respuesta:
+Arya decidió escapar de Harrenhal porque la situación se volvió cada vez más peligrosa para ella. Después de presenciar la violencia del lugar y perder la protección que tenía, comenzó a buscar una oportunidad para huir. Esto ocurrió después de...
+Algo importante: el chat también puede usar el grafo como memoria
+Ejemplo:
+Usuario:
+"¿Qué personajes conoció Arya antes de llegar a Braavos?"
+No es una búsqueda textual.
+El flujo sería:
+Pregunta
+ ↓
+Grafo:
+Arya
+ ↓
+Relaciones temporales
+ ↓
+Timeline:
+Ordenar encuentros
+ ↓
+LLM
+ ↓
+Respuesta
+Entonces el sistema completo quedaría:
+                 Usuario
+                    |
+                    ↓
+             Chat Agent
+                    |
+        ┌───────────┼───────────┐
+        ↓           ↓           ↓
+   Vector DB     Graph DB    SQL
+   (texto)      (relaciones) (eventos)
+        ↓           ↓           ↓
+        └───────────┼───────────┘
+                    ↓
+            Context Assembly
+                    ↓
+                   LLM
+                    ↓
+               Respuesta

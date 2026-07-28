@@ -1,0 +1,732 @@
+agente de libros
+Tablas iníciales propuestas de referencia (no finales):
+- book
+    Id - UUID 
+    Title 
+    Author 
+    Description 
+    Language_code - ej. "es"
+    Publication_year
+    Source_filename
+    Source_mime_type - txt, epub
+    Source_file_size
+    Source_hash
+    Extracted_text_path
+    Chapter_count
+    Processing_status
+    Created_at - fecha de carga
+    Processed_ad - fecha de fin del proceso
+
+Estados posibles: upload, extracting, processing, ready, error
+
+- chapters 
+    Id - UUID 
+    Book_id
+    Sequence_number
+    Title
+    Chapter_type
+    Content_text
+    Word_count
+    Chapter_count
+    Start_offset - posición inicio texto completo
+    End_offset
+    Created_at
+
+- processing_steps
+    Id - UUID 
+    Book_id
+    Step_name
+    Status
+    Started_at
+    Finished_at
+    Metrics - métricas en JSON
+    Error_message
+
+*Estados posibles: pending, running, completed, failed, skipped 
+
+- scenes
+    Id - UUID 
+    Chapter_id
+    Sequence_number
+    Title
+    Content_text
+    Start_offset
+    End_offset
+    Word_count
+    Token_count
+    Detection_method - reglas, separador, llm
+    Boundary_confidence
+    Created_at
+
+- chunks
+    Id - UUID 
+    Scene_id
+    Content_text
+    Start_offset
+    End_offset
+    Token_count
+    Word_count
+    Overlap_before
+    Created_at
+
+REFERENCIAS: 
+chapters.start_offset: relativo al texto canónico
+scenes.start_offset: relativo al capítulo
+chunks.start_offset: relativo a la escena
+
+SUPABASE 
+books/
+└── book_id/
+    ├── source/
+    │   └── original.epub
+    ├── extracted/
+         └── full_text.txt
+
+
+STEPS ------------------------------
+
+file_validation *****
+
+Alcance de inicio: {
+Formato soportado: TXT
+Codificación requerida: UTF-8
+Tamaño máximo: 10 MB
+Hash: SHA-256
+Mínimo de caracteres: configurable
+Archivo duplicado: rechazado
+}
+Input: book id, storage path, original filename, mine type
+Se verifica: archivo existente, límite de tamaño, tipo real, detectar codificación, calcular hash, contenido textual razonable.
+Salida: ejemplo. {
+  "valid": true,
+  "detected_type": "text/plain",
+  "encoding": "utf-8",
+  "byte_size": 482310,
+  "sha256": "2f0a9c...",
+  "character_estimate": 471402
+}
+
+Text_extraction*****
+
+Input: book id, source file path, detected type, encoding, source hash
+Backend: descarga/lee el archivo decodificado. Se retiran marcas técnicas como BOM al inicio del archivo, caracteres nulos accidentales al final, secuencias técnicas propias del archivo. Después de valida no vacío, proporción de caracteres válidos, longitud coherente con el archivo. Se genera nuevo hash. Se almacena txt.
+Salida: 
+{
+  "raw_text_path": "books/{book_id}/extracted/raw.txt",
+  "encoding": "utf-8",
+  "character_count": 487236,
+  "line_count": 12842,
+  "word_estimate": 85310,
+  "raw_text_hash": "8ea71c..."
+}
+
+Text_normalization*****
+
+Entrada: book id, raw text path, raw text hash
+Proceso: 
+- unificar saltos de línea (\r\n o \r a \n)
+- eliminar caracteres invisibles
+- limpiar espacios
+- reducir saltos excesivos
+- unir líneas cortadas artificialmente usando reglas determinists como No existe línea vacías entre ellas, la primera línea no termina en punto, interrogación o exclamación.
+- reparar palabras divididas
+- aplicar normalización Unicode
+- crear canonical. Txt
+Salida: 
+{
+  "canonical_text_path": "books/{book_id}/extracted/canonical.txt",
+  "canonical_text_hash": "ab821d...",
+  "character_count": 472410,
+  "word_count": 83421,
+  "paragraph_count": 4892,
+  "line_count": 10234
+}
+Métricas: 
+{
+  "raw_character_count": 487236,
+  "canonical_character_count": 472410,
+  "canonical_text_hash": "ab821d...",
+  "unicode_form": "NFC",
+  "line_endings_normalized": 12842,
+  "control_characters_removed": 14,
+  "duplicate_spaces_collapsed": 932,
+  "blank_lines_removed": 1840,
+  "wrapped_lines_joined": 2451,
+  "external_sections_removed": 2,
+  "output_path": "books/abc/extracted/canonical.txt"
+}
+
+Chapter_detection*****
+
+Entrada: book id, canonical text path, canonical text hash
+Proceso: 
+- buscar encabezados de capítulos:
+     Se analizan patrones habituales
+- evaluar posibles encabezados: 
+     Separación por líneas vacías
+     Pocas palabras
+     Mayúsculas
+     Contiene: capítulo, prólogo, introducción, epílogo
+     Sigue una secuencia coherente con otros candidatos de encabezados
+     Tiene números consecutivos
+     Se encuentra después de una sección larga
+- Se define cada capítulo asignando órden comenzando con ese encabezado, el final justo antes del siguiente encabezado y último capítulo termina al final del archivo
+- Clasificación de tipo prologue, chapter, interlude, epilogue
+Salida: 
+{
+  "book_id": "book-uuid",
+  "chapters_detected": 3,
+  "chapters": [
+    {
+      "sequence_number": 0,
+      "display_title": "Prólogo",
+      "chapter_type": "prologue",
+      "start_offset": 0,
+      "end_offset": 8240,
+      "word_count": 1421
+    },
+    {
+      "sequence_number": 1,
+      "display_title": "Capítulo I",
+      "chapter_type": "chapter",
+      "start_offset": 8240,
+      "end_offset": 21540,
+      "word_count": 2310
+    }
+  ]
+}
+Métricas: 
+{
+  "chapters_detected": 3,
+  "prologues_detected": 1,
+  "epilogues_detected": 0,
+  "first_chapter_offset": 0,
+  "last_chapter_offset": 482310
+}
+
+Chapter_persistence*****
+
+Entrada: book id, canonical text path, chapters. 
+Dónde cada chapter tiene:
+{
+  "sequence_number": 1,
+  "display_title": "Capítulo I",
+  "chapter_type": "chapter",
+  "start_offset": 8240,
+  "end_offset": 21540,
+  "word_count": 2310
+}
+Start offset inclusivo 
+End offset exclusivo
+Proceso: se insertan los capítulos, se actualiza el libro
+Salida: 
+{
+  "book_id": "book-uuid",
+  "chapters_saved": 24,
+  "first_chapter_id": "chapter-uuid-1",
+  "last_chapter_id": "chapter-uuid-24"
+}
+Métricas: 
+{
+  "chapters_saved": 24,
+  "total_words": 83421,
+  "total_characters": 472410
+}
+
+Scene_detection*****
+
+Una escena narrativa se convierta que en general mantiene: 
+- el mismo lugar
+- el mismo periodo temporal
+- el mismo punto de vista
+- una ocasión, evento o conversación continúa
+
+Entrada: book id
+Obtiene: chapter of, sequence number, content text, start offset, end offset
+Proceso: detectar separadores explícitos, análisis de cambio narrativo con LLM (si es muy extenso se puede dividir en bloques). Se construyen las escenas y se unen escenas demasiado pequeñas (ej. Menos de 100 palabras) evaluando la coherencia con escenas adyacentes. Se validan límites (escenas superpuestas, fuera del capítulo, escenas vacías) 
+Salida: 
+{
+  "book_id": "book-uuid",
+  "chapters_processed": 2,
+  "scenes_detected": 5,
+  "scenes": [
+    {
+      "chapter_id": "chapter-uuid-1",
+      "sequence_number": 1,
+      "start_offset": 0,
+      "end_offset": 4280,
+      "content_text": "Texto de la primera escena...",
+      "detection_method": "single_scene",
+      "boundary_confidence": 1.0
+    },
+    {
+      "chapter_id": "chapter-uuid-2",
+      "sequence_number": 1,
+      "start_offset": 0,
+      "end_offset": 3150,
+      "content_text": "Texto de la escena...",
+      "detection_method": "llm",
+      "boundary_confidence": 0.91
+    }
+  ]
+}
+Métricas: 
+{
+  "chapters_processed": 24,
+  "scenes_detected": 87,
+  "explicit_separator_scenes": 22,
+  "llm_detected_scenes": 54,
+  "single_scene_chapters": 11,
+  "average_scenes_per_chapter": 3.63
+}
+
+Scene_persistence*****
+
+Entrada: book id, scenes[]
+Proceso: obtener texto de cada escena, guardar escenas dentro de una transacción, se valida persistencia.
+Salida: 
+{
+  "book_id": "book-uuid",
+  "scenes_saved": 87,
+  "chapters_with_scenes": 24
+}
+Métricas: 
+{
+  "scenes_saved": 87,
+  "chapters_processed": 24,
+  "total_words": 83421,
+  "average_words_per_scene": 958nn
+}
+
+Chunk_generation*****
+
+Entrada: book id
+Obtiene escenas
+Proceso dentro de los límites de cada escena: 
+- dividir en unidades naturales: primero se intenta usar solo párrafos sino sentencias,se unen en un rango aproximado de 600 a 800 tokens. Se evitan cortes artificiales buscando el fin de un párrafo u oración. Se maneja un overlap de 100 token. El último chunk no debe sobrepasar la escena. Cada chunk registra sus offsets y posición relativos a la escena. Finalmente se validan.
+Salida: 
+{
+  "book_id": "book-uuid",
+  "scenes_processed": 87,
+  "chunks_generated": 932,
+  "average_tokens": 574,
+  "max_tokens": 798,
+  "min_tokens": 85
+}
+Métricas: 
+{
+  "scenes_processed": 87,
+  "chunks_generated": 932,
+  "target_tokens": 600,
+  "max_tokens": 800,
+  "overlap_tokens": 100,
+  "average_tokens": 574
+}
+
+Chunk_persistence*****
+
+Entrada: book id, chunks
+Validación de relaciones, registro de chunks con transacciones. Finalmente se valida persistencia. 
+Salida: 
+{
+  "book_id": "book-uuid",
+  "chunks_saved": 932,
+  "scenes_processed": 87
+}
+Métricas: 
+{
+  "chunks_saved": 932,
+  "scenes_processed": 87,
+  "average_tokens": 574,
+  "average_words": 412
+}
+
+Embedding_generation*****
+
+Entrada: book id
+Obtiene: chunk id, scene id, chapter id, content text, sequence number, content hash
+Proceso: generar embeddings, asociar metadatos, validar resultados
+Salida: 
+{
+  "book_id": "book-uuid",
+  "embeddings": [
+    {
+      "chunk_id": "chunk-1",
+      "embedding": [...],
+      "embedding_model": "text-embedding-004",
+      "embedding_dimensions": 768
+    }
+  ]
+}
+Métricas: 
+{
+  "chunks_processed": 932,
+  "embeddings_generated": 932,
+  "embedding_model": "text-embedding-004",
+  "embedding_dimensions": 768,
+  "average_chunk_tokens": 574,
+  "processing_time_ms": 18420
+}
+
+Vector_persistence*****
+
+Entrada: book id, embeddings []
+Cada embedding contiene algo parecido a: {
+  "chunk_id": "chunk-uuid",
+  "scene_id": "scene-uuid",
+  "chapter_id": "chapter-uuid",
+  "embedding": [...],
+  "embedding_model": "text-embedding-004",
+  "embedding_dimensions": 768,
+  "content_hash": "..."
+}
+
+Proceso: se prepara cada vector para Qdrant Cloud. Se insertan y valida la indexación
+
+Salida: 
+{
+  "book_id": "book-uuid",
+  "vectors_indexed": 932,
+  "collection": "books"
+}
+
+Métricas:
+{
+  "vectors_indexed": 932,
+  "embedding_model": "text-embedding-004",
+  "embedding_dimensions": 768,
+  "collection": "books",
+  "processing_time_ms": 5630
+}
+
+Narrative_context_initialization
+
+Entrada: book id
+Proceso: 
+- crea estado global inicial {
+  "characters": [],
+  "locations": [],
+  "organizations": [],
+  "objects": [],
+  "relationships": [],
+  "important_events": []
+}
+- crea estado de capítulo inicial (se reinicia al cambiar de capítulo) {
+  "chapter_id": "chapter_1",
+  "summary": "",
+  "active_characters": [],
+  "active_locations": [],
+  "open_events": []
+}
+- crea memoria de escena {
+  "previous_scene_summary": null,
+  "previous_scene_entities": [],
+  "previous_scene_events": []
+}
+- guarda configuración de análisis: {
+  "context_strategy": "hierarchical_memory",
+  "include_global_state": true,
+  "include_previous_scene": true,
+  "state_update_mode": "delta"
+}
+
+Salida: contexto inicial para comenzar análisis
+{
+  "book_id": "book_uuid",
+  "global_state_id": "state_uuid",
+  "current_chapter_state": {},
+  "previous_scene_state": null
+}
+
+Métricas: 
+{
+  "global_state_created": true,
+  "chapter_state_created": true,
+  "scene_memory_created": true,
+  "initial_entities": 0
+}
+
+Sequential_scene_analysis*****
+
+-----------------------------
+Estado global
+        +
+Capítulo anterior resumido
+        +
+Estado capítulo actual
+        +
+Escena anterior
+        +
+Escena actual
+        ↓
+       LLM
+        ↓
+Delta de cambios
+-----------------------------
+Entrada:  book id
+Obtiene: estado global actual, estado del capítulo actual, estado de escena anterior, escena actual
+Proceso: 
+- preparar contexto para el LLM (prioridades: escena actual, escena anterior, capítulo actual, estado global)
+- analizar escena: personajes mencionados (con nombre directo, alias, implícita), lugares, relaciones entre personajes o eventos, generar resumen de escena (memoria para la siguiente escena), genera actualización incremental global, del capítulo y escena.
+
+Salida: 
+{
+  "scene_id": "scene_uuid",
+
+  "summary": "Arya abandona Harrenhal.",
+
+  "entities": {
+    "characters": [
+      "Arya",
+      "Gendry"
+    ],
+    "locations": [
+      "Harrenhal"
+    ]
+  },
+
+  "events": [
+    {
+      "description": "Arya escapa de Harrenhal"
+    }
+  ],
+
+  "relationships": [],
+
+  "state_delta": {
+    "global": {},
+    "chapter": {},
+    "scene": {}
+  }
+} 
+
+Métricas: 
+{
+  "scenes_processed": 87,
+  "llm_calls": 87,
+  "successful_analyses": 86,
+  "failed_analyses": 1,
+
+  "characters_detected": 143,
+  "locations_detected": 52,
+  "events_detected": 412,
+  "relationships_detected": 257,
+
+  "average_input_tokens": 3500,
+  "average_output_tokens": 900,
+
+  "average_processing_time_ms": 4200
+}
+
+Narrative_state_update*****
+
+Entrada: book id, scene analysis result
+Del step anterior obtiene: 
+{
+  "scene_id": "scene_uuid",
+
+  "summary": "Arya abandona Harrenhal.",
+
+  "entities": {
+    "characters": [],
+    "locations": []
+  },
+
+  "events": [],
+
+  "relationships": [],
+
+  "state_delta": {
+    "global": {},
+    "chapter": {},
+    "scene": {}
+  }
+}
+Y obtiene estados actuales: global, capítulo, escena
+
+Proceso: 
+- valida cambios recibidos, actualiza entidades globales, resolver e integrar entidades existentes (personajes, lugares, eventos, etc)
+- Registro de eventos al historial narrativo.
+- actualización de relaciones
+- actualización del estado del capítulo y escena
+- guardar checkpoint
+
+Salida: 
+{
+  "scene_id": "scene_uuid",
+
+  "updated_states": {
+
+    "global_state": {
+      "updated": true
+    },
+
+    "chapter_state": {
+      "updated": true
+    },
+
+    "scene_memory": {
+      "updated": true
+    }
+
+  },
+
+  "events_created": 3,
+  "entities_updated": 5
+}
+
+Métricas: 
+{
+  "scenes_updated": 87,
+
+  "characters_created": 34,
+  "characters_updated": 78,
+
+  "locations_created": 18,
+  "locations_updated": 42,
+
+  "events_created": 412,
+
+  "relationships_created": 257,
+  "relationships_updated": 91,
+
+  "state_checkpoints_saved": 87,
+
+  "processing_time_ms": 3400
+}
+
+Timeline_generation*****
+
+Entrada: book id
+Obtiene información de todos los eventos narrativos, estados de personajes e información estructura del libro
+
+Proceso:
+- se ordenan los eventos narrativos con las posiciones en el libro
+- se construye línea de tiempo global
+- se identifican eventos paralelos
+- se construye cronología por personaje
+- calcular estados intermedios para cada personaje, lugar, evento y evolución
+- generar índices de consulta
+
+Salida: ej.
+
+Global {
+  "book_id": "book_uuid",
+  "global_timeline": [
+    {
+      "event_id": "event_1",
+      "chapter": 1,
+      "scene": 2,
+      "title": "Llegada del rey",
+      "location": "Invernalia"
+    }
+  ]
+}
+
+Individuales {
+  "character_id": "arya",
+
+  "timeline": [
+    {
+      "event": "Escapa de Harrenhal",
+      "chapter": 20,
+      "location": "Tierras de los Ríos"
+    }
+  ]
+}
+
+Métricas: {
+  "events_processed": 412,
+
+  "global_timeline_generated": true,
+
+  "character_timelines_generated": 34,
+
+  "locations_with_parallel_events": 18,
+
+  "timeline_entries_created": 412,
+
+  "average_events_per_character": 12
+}
+
+
+
+Graph_generation*****
+
+Entrada: book id
+Obtiene: personajes, lugares, eventos, relaciones
+Proceso: 
+- definir tipos de nodo (character, location, event, object, organization) 
+- crear nodos del universo. Evitar duplicidad
+- crear relaciones entre nodos (familiar de, aliado de, amigo, enemigo, conocer, participa, posee, pertenece, etc)
+- agregar peso e información temporal . Las relaciones no son estáticas
+- construir conección de eventos (nodos centrales) 
+- generar estructura para frontend
+- validar grafo
+
+Salida: ejemplo.
+{
+  "book_id": "book_uuid",
+
+  "nodes":  [
+    {
+      "id":"arya",
+      "type":"character"
+    }
+  ],
+
+  "edges":[
+    {
+      "source":"arya",
+      "target":"gendry",
+      "relation":"companion"
+    }
+  ]
+}
+
+Métricas: 
+{
+  "nodes_created": 464,
+
+  "characters_nodes": 34,
+  "locations_nodes": 18,
+  "events_nodes": 412,
+
+  "edges_created": 813,
+
+  "relationship_types": 14,
+
+  "average_connections_per_node": 3.5,
+
+  "isolated_nodes": 5
+}
+
+NOTA IMPORTANTE: faltan definir arriba muchas tablas para la BD, analiza que sea necesario crear además de lo mencionado al principio.
+#########################
+
+Flujo de chat bot:
+
+Usuario pregunta
+        |
+        ↓
+Query Understanding
+        |
+        ↓
+Retrieval Strategy
+        |
+        ├── Vector Search (texto)
+        |
+        ├── Database Query (datos estructurados)
+        |
+        ├── Graph Query (relaciones)
+        |
+        └── Timeline Query (eventos)
+        |
+        ↓
+Context Assembly
+        |
+        ↓
+LLM Response
+        |
+        ↓
+Respuesta al usuario
