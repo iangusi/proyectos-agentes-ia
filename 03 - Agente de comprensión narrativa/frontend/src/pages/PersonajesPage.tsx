@@ -34,19 +34,23 @@ export function PersonajesPage() {
           <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar personaje…" />
         </div>
       )}
+      <br/>
       <ul className="lista-personajes">
         {personajesFiltrados.map((personaje) => (
+          <Link to={`/libros/${bookId}/personajes/${personaje.id}`}>
           <li key={personaje.id}>
-            <Link to={`/libros/${bookId}/personajes/${personaje.id}`} className="personaje-fila">
+              <div className="personaje-fila">
               <span className="personaje-avatar" aria-hidden="true">
                 {iniciales(personaje.canonical_name)}
               </span>
               {personaje.canonical_name}
-            </Link>
+              </div>
+            
             <span className="personaje-meta">
               apareció en cap. {personaje.first_appearance_chapter_number ?? "?"} · visto hasta cap. {personaje.last_seen_chapter_number}
             </span>
           </li>
+          </Link>
         ))}
       </ul>
       {personajes?.length === 0 && <p className="vacio">Aún no hay personajes visibles con tu progreso de lectura actual.</p>}

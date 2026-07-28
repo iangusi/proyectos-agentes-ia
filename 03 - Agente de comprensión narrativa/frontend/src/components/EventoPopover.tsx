@@ -11,20 +11,16 @@ interface Props {
   relacionTemporal: string;
   eventosParalelos: EventoParalelo[];
   onClose: () => void;
+  onOpenPersonajePopup?: (characterId: string) => void;
 }
 
-/** Qué pasó en este punto de la línea de tiempo, contado.
- *
- * Deliberadamente NO tiene apartados ("qué lo provoca", "qué cambia después", "por qué importa"):
- * eso convertía cada evento en una ficha técnica que el lector tenía que recomponer. El relato ya
- * trae la causa y la consecuencia hiladas, así que aquí solo hace falta situarlo —capítulo, lugar,
- * quién está— y dejar que se lea de corrido.
- *
- * Va DEBAJO del eje, no flotando sobre él: el contenedor de los carriles necesita `overflow: auto`
- * para el scroll horizontal, y eso recortaba cualquier panel más alto que un carril. Con el relato
- * dentro, un tooltip flotante se quedaba a media frase.
- */
-export function EventoPopover({ evento, relacionTemporal, eventosParalelos, onClose }: Props) {
+export function EventoPopover({
+  evento,
+  relacionTemporal,
+  eventosParalelos,
+  onClose,
+  onOpenPersonajePopup,
+}: Props) {
   const contexto = [
     evento.chapter_number !== null ? `Capítulo ${evento.chapter_number}` : null,
     evento.location_name,
@@ -38,7 +34,7 @@ export function EventoPopover({ evento, relacionTemporal, eventosParalelos, onCl
         ✕
       </button>
 
-      <h3>{evento.title}</h3>
+      <h3 style={{ paddingRight: "1.5rem" }}>{evento.title}</h3>
       <div className="detalle-evento-meta">
         <span>{contexto}</span>
         {evento.tiempo_historia_estimado && <span>{relacionTemporal}</span>}
@@ -49,9 +45,15 @@ export function EventoPopover({ evento, relacionTemporal, eventosParalelos, onCl
       {evento.participantes.length > 0 && (
         <div className="detalle-evento-fila">
           {evento.participantes.map((participante) => (
-            <span key={participante.personaje_id} className="popover-chip-personaje">
+            <button
+              key={participante.personaje_id}
+              type="button"
+              className="popover-chip-personaje"
+              onClick={() => onOpenPersonajePopup?.(participante.personaje_id)}
+              title={`Ver ficha de ${participante.nombre}`}
+            >
               {participante.nombre}
-            </span>
+            </button>
           ))}
         </div>
       )}

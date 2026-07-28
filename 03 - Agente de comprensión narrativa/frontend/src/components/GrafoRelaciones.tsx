@@ -19,7 +19,7 @@ import type { AristaGrafo, EventoTimeline, Grafo, NodoGrafo } from "../types/mod
 import { Buscador } from "./Buscador";
 import { ChipFiltro } from "./ChipFiltro";
 import { EventoPopover } from "./EventoPopover";
-import { PersonajePopoverGrafo } from "./PersonajePopoverGrafo";
+import { PersonajePopover } from "./PersonajePopover";
 
 const ETIQUETAS_RELACION_TEMPORAL: Record<string, string> = {
   antes_de: "antes de otro evento",
@@ -215,7 +215,7 @@ export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [
             style: {
               stroke: conectaConSeleccionado ? "var(--acento)" : "var(--borde)",
               strokeWidth: conectaConSeleccionado ? 2.5 : 1,
-              opacity: atenuada ? 0.15 : 1,
+              opacity: atenuada ? 0.05 : 1,
             },
             labelStyle: { fill: "var(--texto)", fontSize: 11 },
             labelBgStyle: { fill: "var(--bg-elevado)" },
@@ -307,7 +307,7 @@ export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [
       </div>
 
       {personajeAbiertoId && (
-        <PersonajePopoverGrafo
+        <PersonajePopover
           bookId={grafo.book_id}
           characterId={personajeAbiertoId}
           ultimoCapitulo={ultimoCapitulo}

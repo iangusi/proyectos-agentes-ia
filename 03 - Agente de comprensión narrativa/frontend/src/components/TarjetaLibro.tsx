@@ -24,13 +24,29 @@ export function TarjetaLibro({ libro }: Props) {
     <Link to={destino} className="tarjeta-libro">
       <div
         className="tarjeta-libro-portada"
-        style={{ background: `linear-gradient(135deg, hsl(${tono}, 70%, 58%), hsl(${(tono + 45) % 360}, 65%, 42%))` }}
+        style={{ background: `linear-gradient(135deg, hsl(${tono}, 75%, 50%), hsl(${(tono + 40) % 360}, 65%, 32%))` }}
       >
         {libro.title.charAt(0).toUpperCase()}
       </div>
       <div className="tarjeta-libro-cuerpo">
-        <div className="tarjeta-libro-titulo">{libro.title}</div>
-        {libro.author && <div className="tarjeta-libro-autor">{libro.author}</div>}
+        <div className="tarjeta-libro-cabecera-fila">
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="tarjeta-libro-titulo" title={libro.title}>{libro.title}</div>
+            {libro.author && <div className="tarjeta-libro-autor">{libro.author}</div>}
+          </div>
+          <button
+            type="button"
+            className="tarjeta-libro-opciones"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            aria-label="Opciones"
+          >
+            ⋮
+          </button>
+        </div>
+
         <span className={`estado estado-${libro.processing_status}`}>{libro.processing_status}</span>
 
         {libro.processing_status === "ready" && (

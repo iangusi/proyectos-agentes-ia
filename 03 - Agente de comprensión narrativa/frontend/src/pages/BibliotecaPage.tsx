@@ -46,7 +46,10 @@ export function BibliotecaPage() {
   return (
     <div className="pagina">
       <div className="biblioteca-cabecera">
-        <h1>Mis libros</h1>
+        <div>
+          <h1>Mis libros</h1>
+          <p className="ayuda" style={{ margin: 0 }}>Explora tus historias</p>
+        </div>
         <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar libro…" />
         <button type="button" className="boton-destacado" onClick={() => setMostrarForm((v) => !v)}>
           + Añadir libro
