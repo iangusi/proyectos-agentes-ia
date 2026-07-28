@@ -1,9 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   Background,
-  Controls,
   Handle,
-  MiniMap,
   NodeToolbar,
   Panel,
   Position,
@@ -279,12 +277,12 @@ export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [
           onNodeClick={(_, nodo) => manejarClickNodo(nodo.id, (nodo.data as DatosNodo).tipo)}
           onPaneClick={() => setSeleccionado(null)}
           zoomOnDoubleClick={false}
+          panOnDrag
+          zoomOnPinch
           elevateNodesOnSelect={false}
           fitView
         >
           <Background />
-          <Controls />
-          <MiniMap pannable zoomable nodeColor={(nodo) => COLOR_POR_TIPO[(nodo.data as DatosNodo).tipo] ?? "#888"} />
 
           <Panel position="top-left" className="grafo-panel">
             <div onKeyDown={buscarYCentrar}>
@@ -301,7 +299,7 @@ export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [
                 Eventos
               </ChipFiltro>
             </div>
-            <span className="grafo-ayuda-flotante">Arrastra para mover · rueda para zoom · click resalta conexiones · doble click abre el detalle</span>
+            <span className="grafo-ayuda-flotante">click resalta conexiones · doble click abre el detalle</span>
           </Panel>
         </ReactFlow>
       </div>

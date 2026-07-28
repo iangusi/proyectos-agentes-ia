@@ -16,7 +16,7 @@ export function GrafoPage() {
   const eventos = lineaTiempo?.lanes.flatMap((lane) => lane.events) ?? [];
 
   return (
-    <div className="pagina pagina-ancha">
+    <div className="pagina pagina-ancha pagina-grafo">
       <h1>Grafo de relaciones</h1>
       {isLoading && <p>Cargando…</p>}
       {grafo && (

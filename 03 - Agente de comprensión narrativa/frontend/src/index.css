@@ -468,6 +468,7 @@ button:disabled {
 /* Sidebar y Layout Libro */
 .layout-libro {
   height: 100vh;
+  height: 100dvh;
   display: flex;
 }
 
@@ -789,11 +790,10 @@ button:disabled {
   color: var(--texto);
 }
 .filtro-btn-info {
-  background: transparent;
+  background: var(--acento);
   border: none;
   box-shadow: none;
-  padding: 0.25rem;
-  color: var(--texto-muted);
+  color: var(--texto);
   cursor: pointer;
   font-size: 0.8rem;
   display: flex;
@@ -810,6 +810,7 @@ button:disabled {
 .linea-tiempo-lienzo {
   position: relative;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--borde);
   border-radius: var(--radio-l);
   background: var(--bg-alt);
@@ -1321,9 +1322,11 @@ button.marcador-evento:hover {
 /* Grafo de Relaciones */
 .grafo-lienzo-envoltura {
   position: relative;
+  flex: 1;
+  min-height: 0;
 }
 .grafo-lienzo {
-  height: 75vh;
+  height: 100%;
   border: 1px solid var(--borde);
   border-radius: var(--radio-l);
   overflow: hidden;
@@ -1390,6 +1393,13 @@ button.marcador-evento:hover {
 
 /* Chat Minimalista */
 .pagina-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.pagina-grafo {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1740,4 +1750,140 @@ button.marcador-evento:hover {
 @keyframes chat-typing {
   0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .pagina {
+    padding: 1.75rem 1.5rem;
+  }
+
+  .linea-tiempo-cuerpo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .linea-tiempo-principal {
+    width: 100%;
+  }
+
+  .panel-lateral {
+    flex: 1 1 auto;
+    width: 100%;
+    position: static;
+  }
+}
+
+/* Móvil */
+@media (max-width: 768px) {
+  .layout-libro {
+    flex-direction: column;
+  }
+
+  .sidebar-libro {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    height: auto;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0.5rem 0.75rem;
+    border-right: none;
+    border-top: 1px solid var(--borde);
+  }
+
+  .sidebar-libro-volver {
+    margin-bottom: 0;
+    width: 42px;
+    height: 42px;
+  }
+
+  .sidebar-libro-nav {
+    flex-direction: row;
+    flex: 0 0 auto;
+    gap: 0.25rem;
+  }
+
+  .sidebar-libro-link {
+    width: 42px;
+    height: 42px;
+  }
+
+  .sidebar-libro-link.active::before {
+    left: 15px;
+    right: 15px;
+    top: 0;
+    bottom: auto;
+    width: auto;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+  }
+
+  .sidebar-libro-link-etiqueta {
+    display: none;
+  }
+
+  .layout-libro-contenido {
+    padding-bottom: 4.5rem;
+  }
+
+  .barra-libro {
+    padding: 1rem 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .selector-progreso input[type="range"] {
+    width: min(140px, 40vw);
+  }
+
+  .detalle-evento {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 75vh;
+    border-radius: var(--radio-l) var(--radio-l) 0 0;
+  }
+
+  .chat-mensajes {
+    padding: 1.25rem;
+  }
+
+  .chat-input {
+    padding: 1rem 1.25rem;
+  }
+
+  .ficha-cabecera {
+    flex-wrap: wrap;
+  }
+}
+
+/* Móvil pequeño */
+@media (max-width: 480px) {
+  .pagina {
+    padding: 1.25rem 1rem;
+  }
+
+  .grid-libros {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+
+  .personaje-popover-panel {
+    padding: 1.25rem;
+  }
+
+  .grafo-panel {
+    max-width: calc(100% - 2rem);
+  }
 }

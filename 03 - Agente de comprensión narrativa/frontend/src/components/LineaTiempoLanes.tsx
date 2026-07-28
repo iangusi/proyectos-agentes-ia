@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EventoTimeline, LineaTiempo } from "../types/modelos";
 import { Buscador } from "./Buscador";
 import { ChipFiltro } from "./ChipFiltro";
@@ -52,6 +52,7 @@ function valorEvento(evento: EventoTimeline, orden: "narrativo" | "historia"): n
 
 const ALTO_CARRIL = 64;
 const PX_POR_UNIDAD = 120; // Increased spacing for more breathing room
+const PX_POR_UNIDAD_MIN = 48; // Espaciado mínimo legible antes de preferir scroll a seguir compactando
 const PADDING_EJE = 60;   // Increased padding for visual aesthetics
 const ANCHO_ETIQUETA_CARRIL = 150; // Debe coincidir con .carril-etiqueta en index.css
 
@@ -80,6 +81,19 @@ export function LineaTiempoLanes({
   const [carrilesOcultos, setCarrilesOcultos] = useState<Set<string>>(new Set());
   const [eventoAbiertoId, setEventoAbiertoId] = useState<string | null>(null);
 
+  // Ancho real del contenedor visible, para achicar el canvas en tablet/móvil y evitar scroll horizontal forzado
+  const lienzoRef = useRef<HTMLDivElement>(null);
+  const [anchoDisponible, setAnchoDisponible] = useState<number | null>(null);
+  useEffect(() => {
+    const el = lienzoRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      setAnchoDisponible(entries[0].contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Fetch character list for popover mapping and list filters
   const { data: personajesApi } = usePersonajes(bookId, ultimoCapitulo);
 
@@ -107,7 +121,10 @@ export function LineaTiempoLanes({
     return { min: Math.min(...valores), max: Math.max(...valores) };
   }, [data.lanes, orden]);
 
-  const anchoTotal = Math.max(800, PADDING_EJE * 2 + (max - min) * PX_POR_UNIDAD);
+  const anchoComodo = Math.max(800, PADDING_EJE * 2 + (max - min) * PX_POR_UNIDAD);
+  const anchoMinimoLegible = Math.max(320, PADDING_EJE * 2 + (max - min) * PX_POR_UNIDAD_MIN);
+  const anchoAjustado = anchoDisponible !== null ? anchoDisponible - ANCHO_ETIQUETA_CARRIL : anchoComodo;
+  const anchoTotal = Math.min(anchoComodo, Math.max(anchoMinimoLegible, anchoAjustado));
   const posicionX = (valor: number) => (max === min ? anchoTotal / 2 : PADDING_EJE + ((valor - min) / (max - min)) * (anchoTotal - PADDING_EJE * 2));
 
   const marcas: { valor: number; x: number }[] = [];
@@ -214,7 +231,7 @@ export function LineaTiempoLanes({
           {data.lanes.length === 0 && <p className="vacio">Aún no hay eventos visibles con tu progreso de lectura actual.</p>}
 
           {data.lanes.length > 0 && (
-            <div className="linea-tiempo-lienzo">
+            <div className="linea-tiempo-lienzo" ref={lienzoRef}>
               <div style={{ width: anchoTotal + ANCHO_ETIQUETA_CARRIL, position: "relative" }}>
                 <div className="linea-tiempo-regla" style={{ width: anchoTotal + ANCHO_ETIQUETA_CARRIL }}>
                   <div className="linea-tiempo-regla-espaciador" />
@@ -396,9 +413,9 @@ export function LineaTiempoLanes({
                         type="button"
                         className="filtro-btn-info"
                         onClick={() => onOpenPersonajePopup(charId)}
-                        title={`Ver información de ${nombre}`}
-                      >
-                        ℹ️
+                        title={`Ver información de ${nombre}`
+                        }
+                      >!
                       </button>
                     )}
                   </div>
