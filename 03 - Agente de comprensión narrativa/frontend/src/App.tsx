@@ -1,5 +1,6 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { BarraLibro } from "./components/BarraLibro";
+import { SidebarLibro } from "./components/SidebarLibro";
 import { BibliotecaPage } from "./pages/BibliotecaPage";
 import { ChatPage } from "./pages/ChatPage";
 import { GrafoPage } from "./pages/GrafoPage";
@@ -11,10 +12,13 @@ import { ProcesamientoPage } from "./pages/ProcesamientoPage";
 function LayoutLibro() {
   return (
     <div className="layout-libro">
-      <BarraLibro />
-      <main className="layout-libro-contenido">
-        <Outlet />
-      </main>
+      <SidebarLibro />
+      <div className="layout-libro-main">
+        <BarraLibro />
+        <main className="layout-libro-contenido">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

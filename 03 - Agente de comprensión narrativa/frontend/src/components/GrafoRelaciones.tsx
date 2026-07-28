@@ -15,10 +15,24 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, type SimulationLinkDatum, type SimulationNodeDatum } from "d3-force";
-import { Link } from "react-router-dom";
-import type { AristaGrafo, Grafo, NodoGrafo } from "../types/modelos";
+import type { AristaGrafo, EventoTimeline, Grafo, NodoGrafo } from "../types/modelos";
 import { Buscador } from "./Buscador";
 import { ChipFiltro } from "./ChipFiltro";
+import { EventoPopover } from "./EventoPopover";
+import { PersonajePopoverGrafo } from "./PersonajePopoverGrafo";
+
+const ETIQUETAS_RELACION_TEMPORAL: Record<string, string> = {
+  antes_de: "antes de otro evento",
+  despues_de: "después de otro evento",
+  simultaneo: "simultáneo con otro evento",
+  aproximado: "fecha aproximada",
+  desconocido: "momento desconocido",
+};
+
+function formatearRelacionTemporal(evento: EventoTimeline): string {
+  if (evento.tiempo_historia_estimado) return `Fecha estimada: ${evento.tiempo_historia_estimado}`;
+  return ETIQUETAS_RELACION_TEMPORAL[evento.time_relation_type] ?? evento.time_relation_type;
+}
 
 const COLOR_POR_TIPO: Record<NodoGrafo["type"], string> = {
   character: "var(--acento)",
@@ -119,13 +133,26 @@ const NODE_TYPES = { personalizado: NodoPersonalizado };
 interface Props {
   grafo: Grafo;
   resaltarId?: string | null;
+  ultimoCapitulo?: number;
+  eventos?: EventoTimeline[];
 }
 
-export function GrafoRelaciones({ grafo, resaltarId }: Props) {
+export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [] }: Props) {
   const [seleccionado, setSeleccionado] = useState<string | null>(resaltarId ?? null);
   const [busqueda, setBusqueda] = useState("");
   const [tiposOcultos, setTiposOcultos] = useState<Set<NodoGrafo["type"]>>(new Set());
+  const [personajeAbiertoId, setPersonajeAbiertoId] = useState<string | null>(null);
+  const [eventoAbiertoId, setEventoAbiertoId] = useState<string | null>(null);
   const instanciaRef = useRef<ReactFlowInstance | null>(null);
+  // Los nodos son arrastrables, y React Flow captura el puntero (`setPointerCapture`)
+  // para eso — lo que en Chromium rompe el contador nativo de clicks (el segundo click
+  // de un doble-click nunca llega con `detail: 2`, así que `onNodeDoubleClick` jamás
+  // dispara). Se detecta el doble click a mano comparando el id y el tiempo del último
+  // click simple, que sí llega de forma fiable en cada click.
+  const ultimoClickRef = useRef<{ id: string; time: number } | null>(null);
+
+  const eventosPorId = useMemo(() => new Map(eventos.map((evento) => [evento.event_id, evento])), [eventos]);
+  const eventoAbierto = eventoAbiertoId ? eventosPorId.get(eventoAbiertoId) : undefined;
 
   const posiciones = useMemo(() => calcularPosiciones(grafo.nodes, grafo.edges), [grafo.nodes, grafo.edges]);
 
@@ -197,7 +224,25 @@ export function GrafoRelaciones({ grafo, resaltarId }: Props) {
     [grafo.edges, idsVisibles, seleccionado],
   );
 
-  const personajeSeleccionado = grafo.nodes.find((nodo) => nodo.id === seleccionado && nodo.type === "character");
+  const VENTANA_DOBLE_CLICK_MS = 400;
+
+  function alPresionarDobleClick(id: string, tipo: NodoGrafo["type"]) {
+    if (tipo === "character") setPersonajeAbiertoId(id);
+    else if (tipo === "event" && eventosPorId.has(id)) setEventoAbiertoId(id);
+    // Los lugares no despliegan más información: el spec los deja fuera a propósito.
+  }
+
+  function manejarClickNodo(id: string, tipo: NodoGrafo["type"]) {
+    const ahora = Date.now();
+    const anterior = ultimoClickRef.current;
+    if (anterior && anterior.id === id && ahora - anterior.time < VENTANA_DOBLE_CLICK_MS) {
+      ultimoClickRef.current = null;
+      alPresionarDobleClick(id, tipo);
+      return;
+    }
+    ultimoClickRef.current = { id, time: ahora };
+    setSeleccionado((actual) => (actual === id ? null : id));
+  }
 
   function alternarTipo(tipo: NodoGrafo["type"]) {
     setTiposOcultos((actual) => {
@@ -231,8 +276,10 @@ export function GrafoRelaciones({ grafo, resaltarId }: Props) {
           onInit={(instancia) => {
             instanciaRef.current = instancia;
           }}
-          onNodeClick={(_, nodo) => setSeleccionado((actual) => (actual === nodo.id ? null : nodo.id))}
+          onNodeClick={(_, nodo) => manejarClickNodo(nodo.id, (nodo.data as DatosNodo).tipo)}
           onPaneClick={() => setSeleccionado(null)}
+          zoomOnDoubleClick={false}
+          elevateNodesOnSelect={false}
           fitView
         >
           <Background />
@@ -254,16 +301,35 @@ export function GrafoRelaciones({ grafo, resaltarId }: Props) {
                 Eventos
               </ChipFiltro>
             </div>
-            <span className="grafo-ayuda-flotante">Arrastra para mover · rueda para zoom · click en un nodo resalta sus conexiones</span>
+            <span className="grafo-ayuda-flotante">Arrastra para mover · rueda para zoom · click resalta conexiones · doble click abre el detalle</span>
           </Panel>
-
-          {personajeSeleccionado && (
-            <Panel position="top-right" className="grafo-panel grafo-personaje-tarjeta">
-              <Link to={`/libros/${grafo.book_id}/personajes/${personajeSeleccionado.id}`}>Ver ficha de {personajeSeleccionado.label}</Link>
-            </Panel>
-          )}
         </ReactFlow>
       </div>
+
+      {personajeAbiertoId && (
+        <PersonajePopoverGrafo
+          bookId={grafo.book_id}
+          characterId={personajeAbiertoId}
+          ultimoCapitulo={ultimoCapitulo}
+          onClose={() => setPersonajeAbiertoId(null)}
+        />
+      )}
+
+      {eventoAbierto && (
+        <div className="grafo-popup-overlay" onClick={() => setEventoAbiertoId(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <EventoPopover
+              evento={eventoAbierto}
+              relacionTemporal={formatearRelacionTemporal(eventoAbierto)}
+              eventosParalelos={eventoAbierto.parallel_with
+                .map((id) => eventosPorId.get(id))
+                .filter((e): e is EventoTimeline => !!e)
+                .map((e) => ({ event_id: e.event_id, title: e.title }))}
+              onClose={() => setEventoAbiertoId(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

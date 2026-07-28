@@ -3,6 +3,19 @@ import type { EventoTimeline, LineaTiempo } from "../types/modelos";
 import { Buscador } from "./Buscador";
 import { ChipFiltro } from "./ChipFiltro";
 import { EventoPopover } from "./EventoPopover";
+import { TooltipHover } from "./TooltipHover";
+
+const PALETA_CAPITULOS = ["--cap-1", "--cap-2", "--cap-3", "--cap-4", "--cap-5", "--cap-6", "--cap-7", "--cap-8"];
+
+/** Color por capítulo, puramente decorativo — el número de capítulo siempre se ve
+ * también en texto (regla del eje, meta del popover), así que el color nunca es el
+ * único portador del dato. Orden fijo validado con el skill dataviz: no reordenar
+ * `PALETA_CAPITULOS` sin volver a correr el validador. */
+function colorPorCapitulo(chapterNumber: number | null): string {
+  if (chapterNumber === null) return "var(--acento)";
+  const indice = ((chapterNumber - 1) % PALETA_CAPITULOS.length + PALETA_CAPITULOS.length) % PALETA_CAPITULOS.length;
+  return `var(${PALETA_CAPITULOS[indice]})`;
+}
 
 const ETIQUETAS_RELACION_TEMPORAL: Record<string, string> = {
   antes_de: "antes de otro evento",
@@ -102,124 +115,169 @@ export function LineaTiempoLanes({ data, orden, onChangeOrden }: Props) {
     ? carrilesVisibles.findIndex((lane) => lane.events.some((evento) => evento.event_id === eventoAbiertoId))
     : -1;
 
+  const capitulosPresentes = useMemo(() => {
+    const numeros = new Set<number>();
+    data.lanes.forEach((lane) => lane.events.forEach((evento) => {
+      if (evento.chapter_number !== null) numeros.add(evento.chapter_number);
+    }));
+    return Array.from(numeros).sort((a, b) => a - b);
+  }, [data.lanes]);
+
   return (
     <div className="linea-tiempo">
-      <div className="linea-tiempo-controles">
-        <label>
-          Ordenar por:{" "}
-          <select value={orden} onChange={(e) => onChangeOrden(e.target.value as "narrativo" | "historia")}>
-            <option value="narrativo">Orden narrativo (como lo lees)</option>
-            <option value="historia">Tiempo de la historia</option>
-          </select>
-        </label>
-      </div>
+      <div className="linea-tiempo-cuerpo">
+        <div className="linea-tiempo-principal">
+          {data.lanes.length === 0 && <p className="vacio">Aún no hay eventos visibles con tu progreso de lectura actual.</p>}
 
-      <div className="barra-herramientas">
-        <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar evento o personaje…" />
-        <select value={personajeFiltro} onChange={(e) => setPersonajeFiltro(e.target.value)}>
-          <option value="">Todos los personajes</option>
-          {personajes.map((nombre) => (
-            <option key={nombre} value={nombre}>
-              {nombre}
-            </option>
-          ))}
-        </select>
-        <ChipFiltro activo={soloRelevantes} onToggle={() => setSoloRelevantes((v) => !v)}>
-          Solo relevantes (≥4)
-        </ChipFiltro>
-        <div className="chips-grupo">
-          {data.lanes.map((lane) => {
-            const id = lane.location_id ?? "sin-lugar";
-            return (
-              <ChipFiltro key={id} activo={!carrilesOcultos.has(id)} onToggle={() => alternarCarril(id)}>
-                {lane.location_name}
-              </ChipFiltro>
-            );
-          })}
-        </div>
-      </div>
+          {data.lanes.length > 0 && (
+            <div className="linea-tiempo-lienzo">
+              <div style={{ width: anchoTotal, position: "relative" }}>
+                <div className="linea-tiempo-regla" style={{ width: anchoTotal }}>
+                  {marcas.map((marca) => (
+                    <span key={marca.valor} className="linea-tiempo-marca" style={{ left: marca.x }}>
+                      {orden === "historia" ? `Cap. ${marca.valor}` : marca.valor}
+                    </span>
+                  ))}
+                </div>
 
-      {data.lanes.length === 0 && <p className="vacio">Aún no hay eventos visibles con tu progreso de lectura actual.</p>}
+                <div className="linea-tiempo-carriles">
+                  {carrilesVisibles.map((lane) => (
+                    <div key={lane.location_id ?? "sin-lugar"} className="carril">
+                      <div className="carril-etiqueta">{lane.location_name}</div>
+                      <div className="carril-pista" style={{ width: anchoTotal }}>
+                        {lane.events.map((evento) => {
+                          const x = posicionX(valorEvento(evento, orden));
+                          const oculto = !coincideConFiltros(evento);
+                          const esParaleloDelAbierto = eventoAbiertoId !== null && evento.parallel_with.includes(eventoAbiertoId ?? "");
+                          const esSeleccionado = evento.event_id === eventoAbiertoId || esParaleloDelAbierto;
+                          const radio = 6 + (evento.importance - 1) * 2;
+                          const grosorBorde = Math.min(5, 1 + evento.importance);
+                          const color = colorPorCapitulo(evento.chapter_number);
+                          return (
+                            <TooltipHover
+                              key={evento.event_id}
+                              contenido={
+                                <>
+                                  <strong>{evento.title}</strong>
+                                  <span className="hint-flotante-suave">{evento.location_name}</span>
+                                  {evento.characters.length > 0 && (
+                                    <span className="hint-flotante-suave">{evento.characters.join(", ")}</span>
+                                  )}
+                                </>
+                              }
+                            >
+                              <button
+                                type="button"
+                                className={["marcador-evento", esSeleccionado ? "marcador-evento-seleccionado" : "", oculto ? "marcador-evento-atenuado" : ""]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                                style={{ left: x, width: radio * 2, height: radio * 2, borderWidth: grosorBorde, background: color }}
+                                aria-label={evento.title}
+                                onClick={() => setEventoAbiertoId((actual) => (actual === evento.event_id ? null : evento.event_id))}
+                              />
+                            </TooltipHover>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
 
-      {data.lanes.length > 0 && (
-        <div className="linea-tiempo-lienzo">
-          <div style={{ width: anchoTotal, position: "relative" }}>
-            <div className="linea-tiempo-regla" style={{ width: anchoTotal }}>
-              {marcas.map((marca) => (
-                <span key={marca.valor} className="linea-tiempo-marca" style={{ left: marca.x }}>
-                  {orden === "historia" ? `Cap. ${marca.valor}` : marca.valor}
-                </span>
-              ))}
-            </div>
-
-            <div className="linea-tiempo-carriles">
-              {carrilesVisibles.map((lane) => (
-                <div key={lane.location_id ?? "sin-lugar"} className="carril">
-                  <div className="carril-etiqueta">{lane.location_name}</div>
-                  <div className="carril-pista" style={{ width: anchoTotal }}>
-                    {lane.events.map((evento) => {
-                      const x = posicionX(valorEvento(evento, orden));
-                      const oculto = !coincideConFiltros(evento);
-                      const esParaleloDelAbierto = eventoAbiertoId !== null && evento.parallel_with.includes(eventoAbiertoId ?? "");
-                      const esSeleccionado = evento.event_id === eventoAbiertoId || esParaleloDelAbierto;
-                      const radio = 6 + (evento.importance - 1) * 2;
-                      const grosorBorde = Math.min(5, 1 + evento.importance);
+                  {eventoAbierto &&
+                    eventoAbierto.parallel_with.map((idParalelo) => {
+                      const otro = eventosPorId.get(idParalelo);
+                      if (!otro) return null;
+                      const indiceOtro = carrilesVisibles.findIndex((lane) => lane.events.some((e) => e.event_id === idParalelo));
+                      if (indiceOtro === -1 || indiceCarrilAbierto === -1) return null;
+                      const xA = posicionX(valorEvento(eventoAbierto, orden));
+                      const xB = posicionX(valorEvento(otro, orden));
+                      const yA = indiceCarrilAbierto * ALTO_CARRIL + ALTO_CARRIL / 2;
+                      const yB = indiceOtro * ALTO_CARRIL + ALTO_CARRIL / 2;
+                      const top = Math.min(yA, yB);
+                      const alto = Math.abs(yA - yB);
                       return (
-                        <button
-                          key={evento.event_id}
-                          type="button"
-                          className={["marcador-evento", esSeleccionado ? "marcador-evento-seleccionado" : "", oculto ? "marcador-evento-atenuado" : ""]
-                            .filter(Boolean)
-                            .join(" ")}
-                          style={{ left: x, width: radio * 2, height: radio * 2, borderWidth: grosorBorde }}
-                          title={evento.title}
-                          onClick={() => setEventoAbiertoId((actual) => (actual === evento.event_id ? null : evento.event_id))}
+                        <div
+                          key={idParalelo}
+                          className="conector-paralelo"
+                          style={{ left: (xA + xB) / 2, top, height: alto || 2 }}
                         />
                       );
                     })}
-                  </div>
                 </div>
-              ))}
+              </div>
+            </div>
+          )}
 
-              {eventoAbierto &&
-                eventoAbierto.parallel_with.map((idParalelo) => {
-                  const otro = eventosPorId.get(idParalelo);
-                  if (!otro) return null;
-                  const indiceOtro = carrilesVisibles.findIndex((lane) => lane.events.some((e) => e.event_id === idParalelo));
-                  if (indiceOtro === -1 || indiceCarrilAbierto === -1) return null;
-                  const xA = posicionX(valorEvento(eventoAbierto, orden));
-                  const xB = posicionX(valorEvento(otro, orden));
-                  const yA = indiceCarrilAbierto * ALTO_CARRIL + ALTO_CARRIL / 2;
-                  const yB = indiceOtro * ALTO_CARRIL + ALTO_CARRIL / 2;
-                  const top = Math.min(yA, yB);
-                  const alto = Math.abs(yA - yB);
-                  return (
-                    <div
-                      key={idParalelo}
-                      className="conector-paralelo"
-                      style={{ left: (xA + xB) / 2, top, height: alto || 2 }}
-                    />
-                  );
-                })}
+          {/* Fuera del lienzo a propósito: ese contenedor necesita `overflow: auto` para el scroll
+              horizontal del eje, y recortaba el panel en cuanto el relato pasaba de dos líneas. */}
+          {eventoAbierto && (
+            <EventoPopover
+              evento={eventoAbierto}
+              relacionTemporal={formatearRelacionTemporal(eventoAbierto)}
+              eventosParalelos={eventoAbierto.parallel_with
+                .map((id) => eventosPorId.get(id))
+                .filter((e): e is EventoTimeline => !!e)
+                .map((e) => ({ event_id: e.event_id, title: e.title }))}
+              onClose={() => setEventoAbiertoId(null)}
+            />
+          )}
+        </div>
 
+        <aside className="panel-lateral">
+          <div className="panel-lateral-grupo">
+            <h3>Ordenar</h3>
+            <select value={orden} onChange={(e) => onChangeOrden(e.target.value as "narrativo" | "historia")}>
+              <option value="narrativo">Orden narrativo (como lo lees)</option>
+              <option value="historia">Tiempo de la historia</option>
+            </select>
+          </div>
+
+          <div className="panel-lateral-grupo">
+            <h3>Buscar y filtrar</h3>
+            <div className="barra-herramientas">
+              <Buscador value={busqueda} onChange={setBusqueda} placeholder="Buscar evento o personaje…" />
+              <select value={personajeFiltro} onChange={(e) => setPersonajeFiltro(e.target.value)}>
+                <option value="">Todos los personajes</option>
+                {personajes.map((nombre) => (
+                  <option key={nombre} value={nombre}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+              <ChipFiltro activo={soloRelevantes} onToggle={() => setSoloRelevantes((v) => !v)}>
+                Solo relevantes (≥4)
+              </ChipFiltro>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Fuera del lienzo a propósito: ese contenedor necesita `overflow: auto` para el scroll
-          horizontal del eje, y recortaba el panel en cuanto el relato pasaba de dos líneas. */}
-      {eventoAbierto && (
-        <EventoPopover
-          evento={eventoAbierto}
-          relacionTemporal={formatearRelacionTemporal(eventoAbierto)}
-          eventosParalelos={eventoAbierto.parallel_with
-            .map((id) => eventosPorId.get(id))
-            .filter((e): e is EventoTimeline => !!e)
-            .map((e) => ({ event_id: e.event_id, title: e.title }))}
-          onClose={() => setEventoAbiertoId(null)}
-        />
-      )}
+          <div className="panel-lateral-grupo">
+            <h3>Lugares</h3>
+            <div className="chips-grupo">
+              {data.lanes.map((lane) => {
+                const id = lane.location_id ?? "sin-lugar";
+                return (
+                  <ChipFiltro key={id} activo={!carrilesOcultos.has(id)} onToggle={() => alternarCarril(id)}>
+                    {lane.location_name}
+                  </ChipFiltro>
+                );
+              })}
+            </div>
+          </div>
+
+          {capitulosPresentes.length > 0 && (
+            <div className="panel-lateral-grupo">
+              <h3>Capítulos</h3>
+              <div className="capitulo-leyenda">
+                {capitulosPresentes.map((numero) => (
+                  <span key={numero} className="capitulo-leyenda-item">
+                    <i className="capitulo-leyenda-punto" style={{ background: colorPorCapitulo(numero) }} />
+                    Cap. {numero}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

@@ -81,7 +81,13 @@ export function ChatWindow({ bookId }: Props) {
             )}
           </div>
         ))}
-        {enviarPregunta.isPending && <div className="chat-mensaje chat-mensaje-agente chat-cargando">Pensando…</div>}
+        {enviarPregunta.isPending && (
+          <div className="chat-mensaje chat-mensaje-agente chat-cargando" aria-label="Pensando…">
+            <span className="chat-typing-punto" />
+            <span className="chat-typing-punto" />
+            <span className="chat-typing-punto" />
+          </div>
+        )}
       </div>
       <div className="chat-input">
         <input
