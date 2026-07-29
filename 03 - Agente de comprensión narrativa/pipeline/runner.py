@@ -11,6 +11,11 @@ concatenación, la numeración de capítulos continúa desde el máximo existent
 secuencial retoma desde narrative_state.last_processed_scene_id) — el costo caro (LLM +
 embeddings) queda acotado al texto nuevo; solo timeline_generation recalcula sobre todos los
 eventos del libro, y es barato (un ORDER BY + UPDATE sobre, como mucho, unos cientos de filas).
+
+`reintentar_procesamiento` (botón "Reintentar" del front) reanuda un libro en 'error' sin
+reprocesar lo ya persistido: reutiliza el mismo `last_processed_scene_id` que ya usa
+`agregar_capitulo`, así que _procesar_capitulos es resumible por construcción sin importar cuál de
+las dos funciones haya fallado a mitad de camino.
 """
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -79,6 +84,13 @@ def _paso(repo: RepositorioBase, book_id: str, step_name: str):
 
 
 def _detectar_y_persistir_escenas(repo: RepositorioBase, book_id: str, capitulo: dict) -> list[dict]:
+    """Idempotente: si el capítulo ya tiene escenas persistidas (reanudación tras un fallo
+    posterior), las reutiliza en vez de volver a detectarlas/insertarlas — evita duplicar contra
+    UNIQUE(chapter_id, sequence_number)."""
+    existentes = sorted(repo.listar(tablas.SCENES, chapter_id=capitulo["id"]), key=lambda e: e["sequence_number"])
+    if existentes:
+        return existentes
+
     with _paso(repo, book_id, StepName.SCENE_DETECTION.value) as metrics:
         escenas_detectadas = paso_06_scene_detection.ejecutar(capitulo["content_text"])
         if len(escenas_detectadas) == 1 and paso_06b_scene_detection_llm.debe_subdividir(escenas_detectadas[0]):
@@ -93,6 +105,13 @@ def _detectar_y_persistir_escenas(repo: RepositorioBase, book_id: str, capitulo:
 
 
 def _generar_y_persistir_chunks(repo: RepositorioBase, book_id: str, escena: dict) -> list[dict]:
+    """Idempotente por el mismo motivo que _detectar_y_persistir_escenas: relevante cuando la
+    reanudación cae justo en la escena que estaba a medias al fallar (chunks ya persistidos pero
+    el análisis narrativo de la escena todavía no)."""
+    existentes = sorted(repo.listar(tablas.CHUNKS, scene_id=escena["id"]), key=lambda c: c["sequence_number"])
+    if existentes:
+        return existentes
+
     with _paso(repo, book_id, StepName.CHUNK_GENERATION.value) as metrics:
         chunks_generados = paso_08_chunk_generation.ejecutar(escena["content_text"])
         metrics["chunks_generated"] = len(chunks_generados)
@@ -153,14 +172,32 @@ def _procesar_capitulos(
     repo: RepositorioBase, vector_repo: VectorRepositorioBase, book_id: str, capitulos: list[dict],
 ) -> None:
     """Corre escena-por-escena, en orden estricto, los pasos 6-14 sobre `capitulos` (ya
-    persistidos). Asume narrative_state ya inicializado (paso 12)."""
-    for capitulo in capitulos:
-        repo.actualizar(
-            tablas.NARRATIVE_STATE, "id", repo.listar(tablas.NARRATIVE_STATE, book_id=book_id)[0]["id"],
-            {"chapter_state": dict(paso_12_narrative_context_initialization.ESTADO_CAPITULO_INICIAL)},
-        )
+    persistidos). Asume narrative_state ya inicializado (paso 12).
+
+    Resumible por construcción: `narrative_state.last_processed_scene_id` (actualizado al final de
+    paso_14_narrative_state_update.py junto con last_processed_chapter_id) marca hasta dónde llegó
+    la última corrida. Si el capítulo "en curso" no está siquiera en `capitulos` (el caso normal de
+    agregar_capitulo, que solo trae capítulos NUEVOS), no hay nada que saltar y se procesa todo
+    como siempre — cero cambio de comportamiento para una ingesta nunca interrumpida.
+    """
+    estado = repo.listar(tablas.NARRATIVE_STATE, book_id=book_id)[0]
+    last_processed_scene_id = estado.get("last_processed_scene_id")
+    capitulo_en_progreso_id = estado.get("last_processed_chapter_id")
+    ids_capitulos = {c["id"] for c in capitulos}
+    saltar = bool(last_processed_scene_id) and capitulo_en_progreso_id in ids_capitulos
+
+    for capitulo in sorted(capitulos, key=lambda c: c["sequence_number"]):
+        if capitulo["id"] != capitulo_en_progreso_id:
+            repo.actualizar(
+                tablas.NARRATIVE_STATE, "id", estado["id"],
+                {"chapter_state": dict(paso_12_narrative_context_initialization.ESTADO_CAPITULO_INICIAL)},
+            )
         escenas = _detectar_y_persistir_escenas(repo, book_id, capitulo)
         for escena in escenas:
+            if saltar:
+                if escena["id"] == last_processed_scene_id:
+                    saltar = False
+                continue
             chunks = _generar_y_persistir_chunks(repo, book_id, escena)
             embeddings = _embeber_y_vectorizar(repo, vector_repo, book_id, capitulo, escena, chunks)
             _analizar_y_actualizar_estado(repo, vector_repo, book_id, capitulo, escena, chunks, embeddings)
@@ -173,6 +210,8 @@ def _sintetizar_capitulo(repo: RepositorioBase, book_id: str, capitulo: dict) ->
     porque necesita el capítulo completo, no un estado a medias."""
     if not config.SINTESIS_CAPITULO_ACTIVA:
         return
+    if repo.listar(tablas.CHAPTER_SUMMARIES, chapter_id=capitulo["id"]):
+        return  # ya sintetizado en una corrida anterior (reanudación): no repetir la llamada LLM
     with _paso(repo, book_id, StepName.CHAPTER_SYNTHESIS.value) as metrics:
         resultado_sintesis = paso_14b_chapter_synthesis.ejecutar(repo, book_id, capitulo)
         metrics.update(asdict(resultado_sintesis))
@@ -196,7 +235,11 @@ def _finalizar_libro(repo: RepositorioBase, book_id: str) -> None:
 def procesar_libro_nuevo(repo: RepositorioBase, vector_repo: VectorRepositorioBase, book_id: str, ruta_archivo: Path) -> None:
     """Corre el pipeline completo (pasos 2-16) para un libro recién creado."""
     try:
-        repo.actualizar(tablas.BOOKS, "id", book_id, {"processing_status": ProcessingStatus.EXTRACTING.value})
+        repo.actualizar(tablas.BOOKS, "id", book_id, {
+            "processing_status": ProcessingStatus.EXTRACTING.value,
+            "pending_operation": "initial",
+            "pending_source_path": ruta_archivo.name,
+        })
 
         with _paso(repo, book_id, StepName.TEXT_EXTRACTION.value) as metrics:
             resultado_extraccion = paso_02_text_extraction.ejecutar(ruta_archivo, book_id)
@@ -224,6 +267,8 @@ def procesar_libro_nuevo(repo: RepositorioBase, vector_repo: VectorRepositorioBa
             resultado_capitulos = paso_05_chapter_persistence.ejecutar(repo, book_id, texto_canonico, capitulos_detectados)
             metrics["chapters_saved"] = resultado_capitulos.chapters_saved
 
+        repo.actualizar(tablas.BOOKS, "id", book_id, {"pending_operation": "", "pending_source_path": ""})
+
         with _paso(repo, book_id, StepName.NARRATIVE_CONTEXT_INITIALIZATION.value) as metrics:
             contexto = paso_12_narrative_context_initialization.ejecutar(repo, book_id)
             metrics["global_state_created"] = True
@@ -245,7 +290,11 @@ def agregar_capitulo(repo: RepositorioBase, vector_repo: VectorRepositorioBase, 
         if libro is None:
             raise ValueError(f"libro {book_id} no existe")
 
-        repo.actualizar(tablas.BOOKS, "id", book_id, {"processing_status": ProcessingStatus.EXTRACTING.value})
+        repo.actualizar(tablas.BOOKS, "id", book_id, {
+            "processing_status": ProcessingStatus.EXTRACTING.value,
+            "pending_operation": "add_chapter",
+            "pending_source_path": ruta_archivo_capitulo.name,
+        })
 
         with _paso(repo, book_id, StepName.TEXT_EXTRACTION.value) as metrics:
             resultado_extraccion = paso_02_text_extraction.ejecutar(ruta_archivo_capitulo, book_id)
@@ -283,10 +332,56 @@ def agregar_capitulo(repo: RepositorioBase, vector_repo: VectorRepositorioBase, 
             metrics["chapters_saved"] = resultado_capitulos.chapters_saved
             repo.actualizar(tablas.BOOKS, "id", book_id, {"chapter_count": len(capitulos_existentes) + resultado_capitulos.chapters_saved})
 
+        repo.actualizar(tablas.BOOKS, "id", book_id, {"pending_operation": "", "pending_source_path": ""})
+
         _procesar_capitulos(repo, vector_repo, book_id, resultado_capitulos.capitulos)
         _finalizar_libro(repo, book_id)
 
         logger.info("Libro %s: capítulo(s) nuevo(s) agregados incrementalmente (+%d)", book_id, resultado_capitulos.chapters_saved)
+    except Exception:
+        repo.actualizar(tablas.BOOKS, "id", book_id, {"processing_status": ProcessingStatus.ERROR.value})
+        raise
+
+
+def reintentar_procesamiento(repo: RepositorioBase, vector_repo: VectorRepositorioBase, book_id: str) -> None:
+    """Botón "Reintentar": reanuda un libro en 'error' desde donde se quedó, sin reprocesar lo ya
+    persistido.
+
+    Tres casos, según `books.pending_operation` (fijado al principio de procesar_libro_nuevo/
+    agregar_capitulo y limpiado justo después de que SU paso de persistencia de capítulos
+    complete con éxito):
+    - "add_chapter": esa invocación nunca llegó a persistir sus capítulos nuevos — se re-invoca
+      agregar_capitulo con el mismo archivo (siguiente_sequence se recalcula igual que la vez
+      anterior, así que no hay riesgo de duplicar).
+    - "initial" (o sin pending_operation pero SIN ningún capítulo persistido — libro de antes de
+      esta migración, o fallo tan temprano que ni siquiera hay pending_operation grabado): la
+      única fuente fiable es el archivo original ya guardado por libros_service.registrar_libro_nuevo.
+    - Cualquier otro caso: los capítulos ya están completos (paso 5 ya corrió con éxito) — solo
+      falta reanudar el bucle de escenas + finalizar, exactamente el mismo camino sin importar si
+      el origen fue una ingesta inicial o un agregar_capitulo.
+    """
+    libro = repo.obtener_por_id(tablas.BOOKS, "id", book_id)
+    if libro is None:
+        raise ValueError(f"libro {book_id} no existe")
+
+    pendiente = libro.get("pending_operation")
+    if pendiente == "add_chapter":
+        nombre = libro.get("pending_source_path") or ""
+        ruta = config.LIBROS_SUBIDOS_DIR / book_id / "capitulos_nuevos" / nombre
+        agregar_capitulo(repo, vector_repo, book_id, ruta)
+        return
+
+    if pendiente == "initial" or not repo.listar(tablas.CHAPTERS, book_id=book_id):
+        nombre = libro.get("pending_source_path") or libro.get("source_storage_path") or ""
+        ruta = config.LIBROS_SUBIDOS_DIR / book_id / "source" / nombre
+        procesar_libro_nuevo(repo, vector_repo, book_id, ruta)
+        return
+
+    try:
+        repo.actualizar(tablas.BOOKS, "id", book_id, {"processing_status": ProcessingStatus.PROCESSING.value})
+        capitulos = sorted(repo.listar(tablas.CHAPTERS, book_id=book_id), key=lambda c: c["sequence_number"])
+        _procesar_capitulos(repo, vector_repo, book_id, capitulos)
+        _finalizar_libro(repo, book_id)
     except Exception:
         repo.actualizar(tablas.BOOKS, "id", book_id, {"processing_status": ProcessingStatus.ERROR.value})
         raise

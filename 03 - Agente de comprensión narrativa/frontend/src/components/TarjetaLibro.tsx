@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useProgreso } from "../hooks/useProgreso";
 import type { Libro } from "../types/modelos";
+import { MenuOpcionesLibro } from "./MenuOpcionesLibro";
 
 interface Props {
   libro: Libro;
@@ -34,17 +35,7 @@ export function TarjetaLibro({ libro }: Props) {
             <div className="tarjeta-libro-titulo" title={libro.title}>{libro.title}</div>
             {libro.author && <div className="tarjeta-libro-autor">{libro.author}</div>}
           </div>
-          <button
-            type="button"
-            className="tarjeta-libro-opciones"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            aria-label="Opciones"
-          >
-            ⋮
-          </button>
+          <MenuOpcionesLibro libro={libro} />
         </div>
 
         <span className={`estado estado-${libro.processing_status}`}>{libro.processing_status}</span>

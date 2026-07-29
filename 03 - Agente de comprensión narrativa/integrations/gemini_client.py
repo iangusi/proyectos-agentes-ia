@@ -9,10 +9,11 @@ errores/timeouts/logging al estilo de integrations/ del proyecto 02.
 Rotación de API keys: soporta varias cuentas (GOOGLE_API_KEY_1..N en config.GOOGLE_API_KEYS).
 Verificado en vivo en la Fase 9: el nivel gratuito de Gemini tiene una cuota DIARIA de 20
 solicitudes para gemini-3.5-flash, que se agota fácilmente durante desarrollo/pruebas. Cuando una
-clave se queda sin cuota (429 RESOURCE_EXHAUSTED) se rota a la siguiente automáticamente; si
-TODAS están sin cuota, el proceso espera (no abandona) y vuelve a intentar el ciclo completo
-periódicamente — pedido explícito del usuario, útil porque esto corre en un BackgroundTask, no
-bloquea ninguna respuesta HTTP.
+clave se queda sin cuota (429 RESOURCE_EXHAUSTED) se rota a la siguiente automáticamente; si TODAS
+están sin cuota, el proceso espera y vuelve a intentar el ciclo completo periódicamente, hasta
+config.MAX_CICLOS_ESPERA_CUOTA veces — a partir de ahí abandona (ErrorCuotaAgotada) en vez de
+bloquear el BackgroundTask indefinidamente, dejando el libro en 'error' y listo para reintentarse
+manualmente sin perder el progreso ya persistido (ver pipeline/runner.py::reintentar_procesamiento).
 """
 import logging
 import time
@@ -21,7 +22,7 @@ from typing import Callable, Optional, TypeVar
 from pydantic import BaseModel
 
 import config
-from integrations.errores import ErrorGemini
+from integrations.errores import ErrorCuotaAgotada, ErrorGemini
 
 logger = logging.getLogger(__name__)
 
@@ -90,8 +91,9 @@ def _llamar_con_rotacion(construir_llamada: Callable[[object], R]) -> R:
     """Ejecuta `construir_llamada(cliente)`, rotando de API key ante 429 (cuota) y reintentando
     con backoff exponencial ante 5xx (transitorio de servidor) en la MISMA key. Si un ciclo
     completo por todas las keys termina sin éxito (todas sin cuota), espera
-    config.ESPERA_CUOTA_AGOTADA_SEGUNDOS y repite indefinidamente — nunca se rinde en silencio,
-    cada espera se loguea."""
+    config.ESPERA_CUOTA_AGOTADA_SEGUNDOS y repite, hasta config.MAX_CICLOS_ESPERA_CUOTA veces —
+    cada espera se loguea, y al agotar el límite lanza ErrorCuotaAgotada en vez de seguir
+    bloqueando para siempre."""
     global _indice_actual
     _asegurar_clientes_inicializados()
     n = len(_clientes)
@@ -119,6 +121,10 @@ def _llamar_con_rotacion(construir_llamada: Callable[[object], R]) -> R:
             _indice_actual = (_indice_actual + 1) % n
 
         ciclo += 1
+        if ciclo >= config.MAX_CICLOS_ESPERA_CUOTA:
+            raise ErrorCuotaAgotada(
+                f"Las {n} clave(s) configuradas llevan sin cuota {ciclo} ciclo(s) consecutivos; se abandona."
+            )
         logger.warning(
             "Gemini: las %d claves configuradas están sin cuota (ciclo %d). Esperando %ds antes de reintentar.",
             n, ciclo, config.ESPERA_CUOTA_AGOTADA_SEGUNDOS,

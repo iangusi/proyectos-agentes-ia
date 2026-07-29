@@ -1,4 +1,5 @@
 """Punto de entrada de la aplicación FastAPI."""
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI, Request
@@ -12,6 +13,8 @@ from api.personajes import router as personajes_router
 from api.progreso import router as progreso_router
 from api.timeline import router as timeline_router
 from integrations.errores import ErrorConexionExterna
+from services import libros_service
+from storage import obtener_repositorio
 
 logging.basicConfig(
     level=getattr(logging, config.LOG_LEVEL, logging.INFO),
@@ -19,7 +22,22 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Agente de comprensión narrativa")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Al arrancar, cualquier libro que haya quedado en un estado no-terminal es huérfano: su
+    BackgroundTask murió con el proceso anterior y nada puede seguir corriéndolo — se marca
+    'error' para que el botón "Reintentar" lo recupere."""
+    try:
+        huerfanos = libros_service.marcar_libros_huerfanos_como_error(obtener_repositorio())
+        if huerfanos:
+            logger.warning("Recuperación al arrancar: %d libro(s) marcados error: %s", len(huerfanos), huerfanos)
+    except Exception:
+        logger.exception("No se pudo ejecutar la recuperación de libros huérfanos al arrancar")
+    yield
+
+
+app = FastAPI(title="Agente de comprensión narrativa", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[config.FRONTEND_ORIGIN],

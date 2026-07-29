@@ -48,6 +48,10 @@ def _cargar_google_api_keys() -> list[str]:
 
 GOOGLE_API_KEYS = _cargar_google_api_keys()
 ESPERA_CUOTA_AGOTADA_SEGUNDOS = int(os.environ.get("ESPERA_CUOTA_AGOTADA_SEGUNDOS", "60"))
+# Tras este número de ciclos completos sin que ninguna key recupere cuota, _llamar_con_rotacion se
+# rinde (ErrorCuotaAgotada) en vez de esperar para siempre: el paso queda 'failed' y el libro
+# reintentable manualmente, sin bloquear el BackgroundTask indefinidamente.
+MAX_CICLOS_ESPERA_CUOTA = int(os.environ.get("MAX_CICLOS_ESPERA_CUOTA", "4"))
 MODEL_ID = os.environ.get("MODEL_ID", "gemini-3.5-flash")
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
 EMBEDDING_DIMENSIONS = int(os.environ.get("EMBEDDING_DIMENSIONS", "768"))

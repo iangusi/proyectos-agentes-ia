@@ -315,3 +315,11 @@ ALTER TABLE character_personality_snapshots ADD COLUMN IF NOT EXISTS rol TEXT;
 -- volver a analizar escena por escena.
 ALTER TABLE scenes ADD COLUMN IF NOT EXISTS resumen TEXT;
 ALTER TABLE scenes ADD COLUMN IF NOT EXISTS notas_personajes JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Reanudación de procesamiento (botón "Reintentar"): qué operación y archivo estaban en curso la
+-- última vez que se llamó a procesar_libro_nuevo/agregar_capitulo, hasta que SU paso de
+-- persistencia de capítulos completa con éxito (momento en que se limpian a "") — a partir de ahí
+-- reanudar es siempre el mismo bucle de escenas, sin importar el origen de la operación.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS pending_operation TEXT
+    CHECK (pending_operation IS NULL OR pending_operation IN ('', 'initial', 'add_chapter'));
+ALTER TABLE books ADD COLUMN IF NOT EXISTS pending_source_path TEXT;

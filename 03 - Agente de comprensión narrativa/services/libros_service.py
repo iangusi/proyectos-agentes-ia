@@ -12,7 +12,12 @@ import config
 from domain import tablas
 from domain.enums import ProcessingStatus
 from pipeline import paso_01_file_validation
+from storage import borrado_libro
 from storage.base_repo import RepositorioBase
+from storage.vector_base_repo import VectorRepositorioBase
+
+ESTADOS_NO_TERMINALES = (ProcessingStatus.UPLOAD.value, ProcessingStatus.EXTRACTING.value, ProcessingStatus.PROCESSING.value)
+ESTADOS_BORRABLES = {ProcessingStatus.READY.value, ProcessingStatus.ERROR.value}
 
 
 class ErrorLibroInvalido(Exception):
@@ -70,3 +75,24 @@ def obtener_libro(repo: RepositorioBase, book_id: str) -> Optional[dict]:
 
 def obtener_estado_procesamiento(repo: RepositorioBase, book_id: str) -> list[dict]:
     return repo.listar(tablas.PROCESSING_STEPS, book_id=book_id)
+
+
+def marcar_libros_huerfanos_como_error(repo: RepositorioBase) -> list[str]:
+    """Al arrancar el backend, cualquier libro en un estado no-terminal quedó ahí porque el
+    BackgroundTask que lo procesaba murió con el proceso anterior (nada puede seguir corriendo en
+    background de un proceso ya terminado) — se marca error para que el botón "Reintentar" lo
+    recupere. Devuelve los ids marcados."""
+    huerfanos = [l for l in repo.listar(tablas.BOOKS) if l.get("processing_status") in ESTADOS_NO_TERMINALES]
+    for libro in huerfanos:
+        repo.actualizar(tablas.BOOKS, "id", libro["id"], {"processing_status": ProcessingStatus.ERROR.value})
+    return [l["id"] for l in huerfanos]
+
+
+def eliminar_libro(repo: RepositorioBase, vector_repo: VectorRepositorioBase, book_id: str) -> dict[str, int]:
+    """Borra un libro completo y todo lo derivado. Asume que el llamador ya verificó existencia y
+    que `processing_status` está en ESTADOS_BORRABLES."""
+    borrados = borrado_libro.eliminar_libro_completo(repo, vector_repo, book_id)
+    directorio = config.LIBROS_SUBIDOS_DIR / book_id
+    if directorio.exists():
+        shutil.rmtree(directorio, ignore_errors=True)
+    return borrados

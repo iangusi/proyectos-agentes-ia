@@ -86,3 +86,17 @@ class SupabaseRepositorio(RepositorioBase):
             raise
         except Exception as e:
             raise ErrorSupabase(f"Fallo al actualizar '{tabla}': {e}") from e
+
+    def eliminar_por_filtro(self, tabla: str, **filtros: Any) -> int:
+        try:
+            query = self._cliente().table(tabla).delete()
+            for k, v in filtros.items():
+                if v is None:
+                    continue
+                query = query.in_(k, list(v)) if isinstance(v, (list, tuple, set)) else query.eq(k, v)
+            resultado = query.execute()
+            return len(resultado.data or [])
+        except ErrorSupabase:
+            raise
+        except Exception as e:
+            raise ErrorSupabase(f"Fallo al eliminar de '{tabla}': {e}") from e

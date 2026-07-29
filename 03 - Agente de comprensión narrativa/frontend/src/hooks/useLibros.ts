@@ -47,3 +47,23 @@ export function useAgregarCapitulo(bookId: string) {
     },
   });
 }
+
+export function useReintentarProcesamiento(bookId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.reintentarProcesamiento(bookId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["libros"] });
+      queryClient.invalidateQueries({ queryKey: ["libro", bookId] });
+      queryClient.invalidateQueries({ queryKey: ["procesamiento", bookId] });
+    },
+  });
+}
+
+export function useEliminarLibro() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (bookId: string) => api.eliminarLibro(bookId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["libros"] }),
+  });
+}

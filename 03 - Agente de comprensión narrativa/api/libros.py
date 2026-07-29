@@ -9,6 +9,8 @@ from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile
 
 import config
+from domain import tablas
+from domain.enums import ProcessingStatus
 from pipeline import runner
 from services import libros_service
 from storage import obtener_repositorio, obtener_repositorio_vectorial
@@ -85,3 +87,31 @@ async def agregar_capitulo_endpoint(book_id: str, background_tasks: BackgroundTa
 
     background_tasks.add_task(runner.agregar_capitulo, repo, vector_repo, book_id, destino)
     return {"book_id": book_id, "processing_status": "processing"}
+
+
+@router.post("/{book_id}/reintentar", status_code=202)
+def reintentar_procesamiento_endpoint(book_id: str, background_tasks: BackgroundTasks):
+    repo = obtener_repositorio()
+    vector_repo = obtener_repositorio_vectorial()
+    libro = libros_service.obtener_libro(repo, book_id)
+    if libro is None:
+        raise HTTPException(status_code=404, detail="libro no encontrado")
+    if libro["processing_status"] != ProcessingStatus.ERROR.value:
+        raise HTTPException(status_code=409, detail="el libro no está en estado de error")
+
+    repo.actualizar(tablas.BOOKS, "id", book_id, {"processing_status": ProcessingStatus.PROCESSING.value})
+    background_tasks.add_task(runner.reintentar_procesamiento, repo, vector_repo, book_id)
+    return {"book_id": book_id, "processing_status": ProcessingStatus.PROCESSING.value}
+
+
+@router.delete("/{book_id}", status_code=204)
+def eliminar_libro_endpoint(book_id: str):
+    repo = obtener_repositorio()
+    vector_repo = obtener_repositorio_vectorial()
+    libro = libros_service.obtener_libro(repo, book_id)
+    if libro is None:
+        raise HTTPException(status_code=404, detail="libro no encontrado")
+    if libro["processing_status"] not in libros_service.ESTADOS_BORRABLES:
+        raise HTTPException(status_code=409, detail="el libro se está procesando; espera a que termine")
+
+    libros_service.eliminar_libro(repo, vector_repo, book_id)

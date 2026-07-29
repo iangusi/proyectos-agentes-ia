@@ -1,7 +1,8 @@
 """Interfaz común de repositorio, implementada por FakeRepositorio y SupabaseRepositorio.
 
-Ningún método de escritura borra filas: el esquema completo (ver storage/schema.sql) es
-append-only o de transición de estado, nunca DELETE.
+El esquema completo (ver storage/schema.sql) es append-only o de transición de estado: ningún
+método de escritura borra filas, salvo `eliminar_por_filtro` (única excepción deliberada, para
+poder eliminar un libro completo — ver storage/borrado_libro.py).
 """
 from abc import ABC, abstractmethod
 from typing import Any, Optional
@@ -36,4 +37,15 @@ class RepositorioBase(ABC):
 
         None en un valor de `cambios` significa "no tocar este campo". Para limpiar explícitamente
         un campo se pasa cadena vacía "" en vez de None.
+        """
+
+    @abstractmethod
+    def eliminar_por_filtro(self, tabla: str, **filtros: Any) -> int:
+        """Borra filas de `tabla` que igualan (AND) cada filtro distinto de None; un valor
+        lista/tupla/set significa "IN (...)". Devuelve cuántas filas se borraron.
+
+        Único método de escritura que sí borra — excepción deliberada al invariante "ningún
+        DELETE" del resto del esquema (ver storage/schema.sql y storage/borrado_libro.py, que es
+        su único consumidor: eliminar un libro completo es la única operación del proyecto que
+        necesita borrado real).
         """

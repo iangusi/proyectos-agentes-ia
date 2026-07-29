@@ -63,6 +63,9 @@ export const api = {
     solicitar<{ book_id: string; processing_status: string }>("/libros", { method: "POST", body: formData }),
   agregarCapitulo: (bookId: string, formData: FormData) =>
     solicitar<{ book_id: string; processing_status: string }>(`/libros/${bookId}/capitulos`, { method: "POST", body: formData }),
+  reintentarProcesamiento: (bookId: string) =>
+    solicitar<{ book_id: string; processing_status: string }>(`/libros/${bookId}/reintentar`, { method: "POST" }),
+  eliminarLibro: (bookId: string) => solicitar<void>(`/libros/${bookId}`, { method: "DELETE" }),
 
   obtenerProgreso: (bookId: string) => solicitar<Progreso>(`/libros/${bookId}/progreso`),
   fijarProgreso: (bookId: string, lastReadChapter: number) =>

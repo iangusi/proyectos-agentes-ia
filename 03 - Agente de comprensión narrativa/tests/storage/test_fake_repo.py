@@ -62,3 +62,28 @@ def test_reset_limpia_todas_las_tablas(repo):
     repo.insertar(tablas.CHARACTERS, "id", {"canonical_name": "Elena"})
     repo.reset()
     assert repo.listar(tablas.CHARACTERS) == []
+
+
+def test_eliminar_por_filtro_borra_solo_lo_que_coincide(repo):
+    repo.insertar(tablas.CHARACTERS, "id", {"canonical_name": "Elena", "book_id": "b1"})
+    repo.insertar(tablas.CHARACTERS, "id", {"canonical_name": "Mateo", "book_id": "b2"})
+
+    borrados = repo.eliminar_por_filtro(tablas.CHARACTERS, book_id="b1")
+
+    assert borrados == 1
+    restantes = repo.listar(tablas.CHARACTERS)
+    assert len(restantes) == 1
+    assert restantes[0]["canonical_name"] == "Mateo"
+
+
+def test_eliminar_por_filtro_con_lista_es_in(repo):
+    repo.insertar(tablas.SCENES, "id", {"id": "s1", "chapter_id": "c1"})
+    repo.insertar(tablas.SCENES, "id", {"id": "s2", "chapter_id": "c2"})
+    repo.insertar(tablas.SCENES, "id", {"id": "s3", "chapter_id": "c3"})
+
+    borrados = repo.eliminar_por_filtro(tablas.SCENES, chapter_id=["c1", "c2"])
+
+    assert borrados == 2
+    restantes = repo.listar(tablas.SCENES)
+    assert len(restantes) == 1
+    assert restantes[0]["chapter_id"] == "c3"

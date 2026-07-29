@@ -49,3 +49,21 @@ class FakeRepositorio(RepositorioBase):
                             fila[k] = v
                     return dict(fila)
             return None
+
+    def eliminar_por_filtro(self, tabla: str, **filtros: Any) -> int:
+        with self._lock:
+            filas = self._datos.setdefault(tabla, [])
+            filtros_activos = {k: v for k, v in filtros.items() if v is not None}
+
+            def _coincide(fila: dict) -> bool:
+                for k, v in filtros_activos.items():
+                    if isinstance(v, (list, tuple, set)):
+                        if fila.get(k) not in v:
+                            return False
+                    elif fila.get(k) != v:
+                        return False
+                return True
+
+            restantes = [f for f in filas if not _coincide(f)]
+            self._datos[tabla] = restantes
+            return len(filas) - len(restantes)

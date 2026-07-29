@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 import config
 from integrations import gemini_client
-from integrations.errores import ErrorGemini
+from integrations.errores import ErrorCuotaAgotada, ErrorGemini
 
 
 def _server_error(codigo=503, mensaje="unavailable"):
@@ -232,3 +232,19 @@ def test_espera_y_reintenta_el_ciclo_completo_si_todas_las_claves_estan_sin_cuot
     assert esperas_registradas == [5, 5]  # dos ciclos completos agotados antes de recuperarse
     assert len(falso_1.models.llamadas_generate_content) == 3  # 2 fallos (uno por ciclo) + 1 éxito
     assert len(falso_2.models.llamadas_generate_content) == 2  # sin cuota en ambos ciclos previos
+
+
+def test_agota_ciclos_de_espera_y_lanza_error_cuota_agotada(monkeypatch):
+    esperas_registradas = []
+    monkeypatch.setattr(gemini_client.time, "sleep", lambda segundos: esperas_registradas.append(segundos))
+    monkeypatch.setattr(config, "ESPERA_CUOTA_AGOTADA_SEGUNDOS", 5)
+    monkeypatch.setattr(config, "MAX_CICLOS_ESPERA_CUOTA", 2)
+
+    falso_1 = _ClienteFalso(excepcion=_quota_error())
+    falso_2 = _ClienteFalso(excepcion=_quota_error())
+    gemini_client._clientes = [falso_1, falso_2]
+
+    with pytest.raises(ErrorCuotaAgotada):
+        gemini_client.generar_structured("di hola", _EsquemaSaludo)
+
+    assert esperas_registradas == [5]  # un solo sleep: se abandona en el segundo ciclo
