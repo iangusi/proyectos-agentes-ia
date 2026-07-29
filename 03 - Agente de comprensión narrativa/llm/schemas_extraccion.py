@@ -25,6 +25,21 @@ class AnalisisLimitesEscena(BaseModel):
     limites: list[LimiteEscena] = []
 
 
+class LimiteCapitulo(BaseModel):
+    indice_candidato: int
+    confianza: float
+
+
+class AnalisisLimitesCapitulo(BaseModel):
+    """Salida del paso 4b: cuáles de los candidatos a encabezado de capítulo (líneas cortas
+    aisladas en todo el libro, ya prefiltradas por paso_04) son en verdad encabezados de una
+    nueva división narrativa, cuando la heurística determinista no encontró suficiente evidencia
+    estructural (ni palabra clave ni corrida numerada). indice_candidato es 0-based sobre la
+    lista de candidatos enviada en el prompt, no sobre los párrafos del libro completo."""
+
+    limites: list[LimiteCapitulo] = []
+
+
 class PersonajeMencionado(BaseModel):
     nombre_canonico: str
     alias_detectado: str

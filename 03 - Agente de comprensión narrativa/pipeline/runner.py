@@ -26,6 +26,7 @@ from pipeline import (
     paso_02_text_extraction,
     paso_03_text_normalization,
     paso_04_chapter_detection,
+    paso_04b_chapter_detection_llm,
     paso_05_chapter_persistence,
     paso_06_scene_detection,
     paso_06b_scene_detection_llm,
@@ -215,6 +216,8 @@ def procesar_libro_nuevo(repo: RepositorioBase, vector_repo: VectorRepositorioBa
 
         with _paso(repo, book_id, StepName.CHAPTER_DETECTION.value) as metrics:
             capitulos_detectados = paso_04_chapter_detection.ejecutar(texto_canonico)
+            if paso_04b_chapter_detection_llm.debe_reintentar(capitulos_detectados, texto_canonico):
+                capitulos_detectados = paso_04b_chapter_detection_llm.detectar_con_llm(texto_canonico)
             metrics["chapters_detected"] = len(capitulos_detectados)
 
         with _paso(repo, book_id, StepName.CHAPTER_PERSISTENCE.value) as metrics:
@@ -264,6 +267,8 @@ def agregar_capitulo(repo: RepositorioBase, vector_repo: VectorRepositorioBase, 
 
         with _paso(repo, book_id, StepName.CHAPTER_DETECTION.value) as metrics:
             capitulos_detectados_relativos = paso_04_chapter_detection.ejecutar(texto_capitulo_nuevo)
+            if paso_04b_chapter_detection_llm.debe_reintentar(capitulos_detectados_relativos, texto_capitulo_nuevo):
+                capitulos_detectados_relativos = paso_04b_chapter_detection_llm.detectar_con_llm(texto_capitulo_nuevo)
             metrics["chapters_detected"] = len(capitulos_detectados_relativos)
 
         capitulos_existentes = repo.listar(tablas.CHAPTERS, book_id=book_id)

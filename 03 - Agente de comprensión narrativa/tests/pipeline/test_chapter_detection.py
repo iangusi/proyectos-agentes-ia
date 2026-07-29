@@ -54,3 +54,45 @@ def test_word_count_coherente_con_contenido():
     texto = "Capítulo I\n\nUna dos tres cuatro cinco."
     capitulos = paso.ejecutar(texto)
     assert capitulos[0].word_count == len(texto.split())
+
+
+def test_corrida_numerada_con_palabra_no_hardcodeada_como_canto():
+    # "Canto" no está en PALABRAS_CLAVE_ENCABEZADO: debe reconocerse solo por la corrida I, II, III.
+    texto = (
+        "Canto I\n\nOdiseo partió de Troya con sus naves.\n\n"
+        "Canto II\n\nTelémaco fue al ágora a hablar con los pretendientes.\n\n"
+        "Canto III\n\nNéstor recibió a Telémaco en Pilos con hospitalidad."
+    )
+    capitulos = paso.ejecutar(texto)
+    assert [c.display_title for c in capitulos] == ["Canto I", "Canto II", "Canto III"]
+    assert [c.chapter_type for c in capitulos] == ["chapter", "chapter", "chapter"]
+    assert capitulos[0].start_offset == 0
+    assert capitulos[-1].end_offset == len(texto)
+
+
+def test_corrida_numerada_sola_sin_prefijo():
+    texto = "1\n\nElena llegó al pueblo.\n\n2\n\nMateo la esperaba en el muelle.\n\n3\n\nSe saludaron con cautela."
+    capitulos = paso.ejecutar(texto)
+    assert [c.display_title for c in capitulos] == ["1", "2", "3"]
+
+
+def test_numeral_aislado_sin_corrida_no_se_promueve_por_numeracion():
+    # Un solo numeral (no forma una corrida ≥3) no debe aparecer como capítulo aparte solo por
+    # la señal de numeración; puede seguir aceptándose por la señal débil si cumple su propia
+    # condición de distancia, como ya cubre test_numeral_romano_solo_se_acepta_tras_seccion_larga.
+    texto = "Capítulo I\n\nHOLA\n\nElena caminaba por la playa esa tarde sin prisa alguna."
+    capitulos = paso.ejecutar(texto)
+    assert len(capitulos) == 1
+    assert capitulos[0].display_title == "Capítulo I"
+
+
+def test_corrida_numerada_con_prefijo_variable_no_listado():
+    # "Libro" y "Parte" sí están en la lista editable, pero el punto es que la corrida numerada
+    # funciona igual aunque la palabra de prefijo cambie de una sección a otra o no esté listada.
+    texto = (
+        "Fragmento I\n\nUn inicio cualquiera para probar el detector de encabezados.\n\n"
+        "Fragmento II\n\nLa historia continúa con nuevos personajes en escena.\n\n"
+        "Fragmento III\n\nY concluye con una resolución breve y satisfactoria."
+    )
+    capitulos = paso.ejecutar(texto)
+    assert [c.display_title for c in capitulos] == ["Fragmento I", "Fragmento II", "Fragmento III"]

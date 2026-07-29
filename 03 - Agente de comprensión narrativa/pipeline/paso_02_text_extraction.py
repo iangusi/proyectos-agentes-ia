@@ -1,9 +1,12 @@
-"""Paso 2: decodifica el archivo validado, retira marcas técnicas y guarda raw.txt."""
+"""Paso 2: decodifica el archivo validado, retira marcas técnicas, repara mojibake y guarda
+raw.txt."""
 from dataclasses import dataclass
 from pathlib import Path
 import hashlib
 
 import config
+
+_MARCADORES_MOJIBAKE = ("Ã", "Â")
 
 
 @dataclass
@@ -22,10 +25,28 @@ def _retirar_marcas_tecnicas(texto: str) -> str:
     return texto
 
 
+def _reparar_mojibake(texto: str) -> str:
+    """Revierte el caso típico de un archivo UTF-8 cuyos bytes fueron re-interpretados como
+    Latin-1 antes de guardarse (aparecen secuencias como "Ã³", "Â¡" en vez de "ó", "¡"). Solo se
+    aplica la reparación si efectivamente reduce la cantidad de marcadores sospechosos, y nunca
+    si el round-trip no es un UTF-8 válido — así un texto ya correcto (con o sin acentos) no se
+    toca."""
+    marcadores_antes = sum(texto.count(m) for m in _MARCADORES_MOJIBAKE)
+    if marcadores_antes == 0:
+        return texto
+    try:
+        reparado = texto.encode("latin-1").decode("utf-8")
+    except (UnicodeDecodeError, UnicodeEncodeError):
+        return texto
+    marcadores_despues = sum(reparado.count(m) for m in _MARCADORES_MOJIBAKE)
+    return reparado if marcadores_despues < marcadores_antes else texto
+
+
 def ejecutar(ruta_archivo: Path, book_id: str) -> ResultadoExtraccion:
     contenido_bytes = ruta_archivo.read_bytes()
     texto = contenido_bytes.decode("utf-8")
     texto = _retirar_marcas_tecnicas(texto)
+    texto = _reparar_mojibake(texto)
 
     if not texto.strip():
         raise ValueError("el texto extraído está vacío tras retirar marcas técnicas")

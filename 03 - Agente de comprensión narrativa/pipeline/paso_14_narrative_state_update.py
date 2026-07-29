@@ -232,6 +232,7 @@ def ejecutar(repo: RepositorioBase, book_id: str, chapter: dict, scene: dict, an
         )
         events_created += 1
 
+        ids_personajes_evento: set[str] = set()
         for participante in evento.participantes:
             character_id = personajes_por_nombre.get(participante.nombre_canonico_personaje) or _resolver_o_crear_entidad(
                 repo, book_id, EntityType.CHARACTER.value, participante.nombre_canonico_personaje,
@@ -241,6 +242,9 @@ def ejecutar(repo: RepositorioBase, book_id: str, chapter: dict, scene: dict, an
             personajes_por_nombre.setdefault(participante.nombre_canonico_personaje, character_id)
             if point_of_view is None and participante.rol.value == "protagonista":
                 point_of_view = participante.nombre_canonico_personaje
+            if character_id in ids_personajes_evento:
+                continue  # el LLM listó dos nombres/alias distintos que resuelven al mismo personaje
+            ids_personajes_evento.add(character_id)
             repo.insertar(
                 tablas.EVENT_PARTICIPANTS, "id",
                 {"event_id": fila_evento["id"], "character_id": character_id, "role": participante.rol.value},

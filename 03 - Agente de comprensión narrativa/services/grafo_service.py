@@ -22,12 +22,15 @@ def obtener_grafo(repo: RepositorioBase, book_id: str, ultimo_capitulo_permitido
         nodes.append({"id": lugar["id"], "type": "location", "label": lugar["canonical_name"]})
 
     ids_eventos_visibles: set[str] = set()
+    ubicacion_por_evento: dict[str, str] = {}
     for evento in repo.listar(tablas.EVENTS, book_id=book_id):
         numero_capitulo = capitulos.get(evento.get("chapter_id"))
         if numero_capitulo is None or numero_capitulo > ultimo_capitulo_permitido:
             continue
         nodes.append({"id": evento["id"], "type": "event", "label": evento["title"]})
         ids_eventos_visibles.add(evento["id"])
+        if evento.get("location_id"):
+            ubicacion_por_evento[evento["id"]] = evento["location_id"]
 
     edges = []
     for relacion in repo.listar(tablas.RELATIONSHIPS, book_id=book_id):
@@ -50,5 +53,8 @@ def obtener_grafo(repo: RepositorioBase, book_id: str, ultimo_capitulo_permitido
         edges.append(
             {"source": participante["character_id"], "target": participante["event_id"], "relation": participante["role"], "weight": 1.0}
         )
+
+    for evento_id, location_id in ubicacion_por_evento.items():
+        edges.append({"source": location_id, "target": evento_id, "relation": "sucede_en", "weight": 1.0})
 
     return {"book_id": book_id, "nodes": nodes, "edges": edges}

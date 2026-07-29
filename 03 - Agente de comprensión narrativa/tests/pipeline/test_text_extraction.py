@@ -40,3 +40,32 @@ def test_extraccion_texto_vacio_lanza_error(tmp_path, monkeypatch):
         assert False, "debía lanzar ValueError"
     except ValueError:
         pass
+
+
+def test_extraccion_repara_mojibake(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "LIBROS_SUBIDOS_DIR", tmp_path)
+    texto_correcto = "Canto I\n\nOdiseo miró el océano. ¡Qué aventura! ¿Volverá a Ítaca?"
+    # Simula un archivo cuyos bytes UTF-8 originales fueron re-decodificados como Latin-1 antes
+    # de guardarse (el caso real: "Ã³", "Â¡", etc. en vez de "ó", "¡").
+    texto_mojibake = texto_correcto.encode("utf-8").decode("latin-1")
+    ruta = tmp_path / "origen.txt"
+    ruta.write_bytes(texto_mojibake.encode("utf-8"))
+
+    paso.ejecutar(ruta, "libro-4")
+
+    texto_guardado = (tmp_path / "libro-4" / "extracted" / "raw.txt").read_text(encoding="utf-8")
+    assert texto_guardado == texto_correcto
+    assert "Ã" not in texto_guardado
+    assert "Â" not in texto_guardado
+
+
+def test_extraccion_no_modifica_texto_ya_correcto(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "LIBROS_SUBIDOS_DIR", tmp_path)
+    texto_correcto = "Canto I\n\nOdiseo miró el océano. ¡Qué aventura! ¿Volverá a Ítaca?"
+    ruta = tmp_path / "origen.txt"
+    ruta.write_bytes(texto_correcto.encode("utf-8"))
+
+    paso.ejecutar(ruta, "libro-5")
+
+    texto_guardado = (tmp_path / "libro-5" / "extracted" / "raw.txt").read_text(encoding="utf-8")
+    assert texto_guardado == texto_correcto

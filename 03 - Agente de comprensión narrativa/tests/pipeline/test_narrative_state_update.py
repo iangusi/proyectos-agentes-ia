@@ -120,6 +120,33 @@ def test_persiste_evento_con_lugar_y_participante_protagonista(repo):
     assert participantes[0]["role"] == "protagonista"
 
 
+def test_participante_duplicado_en_el_mismo_evento_no_duplica_ni_falla(repo):
+    # Simula el caso real: el LLM lista dos veces al mismo personaje en un evento (p. ej. con
+    # dos epítetos distintos que resuelven al mismo nombre_canonico_personaje ya registrado).
+    # Antes del fix esto violaba UNIQUE(event_id, character_id) en EVENT_PARTICIPANTS.
+    book_id, capitulo, escena = _preparar_libro(repo)
+    analisis = AnalisisEscena(
+        resumen_escena="Odiseo defiende a Telémaco.",
+        eventos=[
+            _evento(
+                "Odiseo defiende a Telémaco",
+                participantes=[
+                    ParticipanteEvento(nombre_canonico_personaje="Odiseo", rol="protagonista"),
+                    ParticipanteEvento(nombre_canonico_personaje="Odiseo", rol="testigo"),
+                ],
+            )
+        ],
+    )
+
+    resultado = paso.ejecutar(repo, book_id, capitulo, escena, analisis)
+
+    eventos = repo.listar(tablas.EVENTS, book_id=book_id)
+    participantes = repo.listar(tablas.EVENT_PARTICIPANTS, event_id=eventos[0]["id"])
+    assert len(participantes) == 1
+    assert participantes[0]["role"] == "protagonista"  # se conserva la primera aparición
+    assert resultado.point_of_view == "Odiseo"
+
+
 def test_relacion_repetida_incrementa_peso_sin_duplicar(repo):
     book_id, capitulo, escena = _preparar_libro(repo)
     relacion = _relacion("Elena Duarte", "Ismael Roca", "conoce")
