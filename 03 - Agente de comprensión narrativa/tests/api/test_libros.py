@@ -16,6 +16,7 @@ def _fake_generar_structured(prompt, schema, **opciones):
         return SintesisCapitulo(
             resumen_breve="Un par de frases sobre el capítulo.",
             resumen_extenso="El capítulo contado en prosa.",
+            resumen_acumulado_historia="Lo que ha pasado hasta ahora.",
         )
     raise AssertionError(f"schema inesperado: {schema}")
 

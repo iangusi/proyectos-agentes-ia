@@ -65,6 +65,11 @@ TEMPERATURA_EXTRACCION = float(os.environ.get("TEMPERATURA_EXTRACCION", "0.25"))
 TEMPERATURA_SINTESIS = float(os.environ.get("TEMPERATURA_SINTESIS", "0.6"))
 TEMPERATURA_CHAT = float(os.environ.get("TEMPERATURA_CHAT", "0.6"))
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "8192"))
+# Los modelos Gemini 3 piensan internamente antes de responder, con presupuesto AUTOMÁTICO por
+# defecto (puede consumir el MAX_OUTPUT_TOKENS entero sin dejar nada para el JSON de salida,
+# devolviendo respuesta.text=None). Se acota explícitamente para garantizar que siempre quede
+# espacio para la salida real (ver integrations/gemini_client.py::generar_structured).
+THINKING_BUDGET_TOKENS = int(os.environ.get("THINKING_BUDGET_TOKENS", "2048"))
 
 # --- Timeouts de integraciones externas (segundos) ---
 # 120s (no 30) porque las salidas largas de la síntesis por capítulo tardan bastante más.
@@ -97,5 +102,14 @@ SINTESIS_CAPITULO_ACTIVA = os.environ.get("SINTESIS_CAPITULO_ACTIVA", "1") not i
 # resto solo va el "qué cambió", que es una línea.
 CHAT_RESUMENES_COMPLETOS = int(os.environ.get("CHAT_RESUMENES_COMPLETOS", "3"))
 CHAT_MAX_TURNOS_HISTORIAL = int(os.environ.get("CHAT_MAX_TURNOS_HISTORIAL", "6"))
+
+# Paso 14b: cuántos capítulos anteriores entran con su resumen_breve completo al contexto de la
+# síntesis; el resto de la historia se resume en un único resumen_acumulado de tamaño acotado (ver
+# pipeline/paso_14b_chapter_synthesis.py::_contexto_capitulos_anteriores) — sin esta ventana, el
+# contexto crece sin límite capítulo a capítulo en libros largos.
+VENTANA_CAPITULOS_SINTESIS = int(os.environ.get("VENTANA_CAPITULOS_SINTESIS", "8"))
+# Personajes con snapshot en al menos este número de capítulos distintos se consideran
+# recurrentes/principales y entran igual al contexto de síntesis aunque lleven tiempo sin aparecer.
+UMBRAL_APARICIONES_PERSONAJE_PRINCIPAL = int(os.environ.get("UMBRAL_APARICIONES_PERSONAJE_PRINCIPAL", "3"))
 
 MAX_INTENTOS_LLM = 3

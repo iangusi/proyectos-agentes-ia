@@ -33,7 +33,10 @@ personaje y por qué importa lo que ocurre.
 
 Recibes el material ya extraído del capítulo: el resumen de cada una de sus escenas en orden, el
 relato de cada uno de sus eventos, quién participa en ellos, y el estado de la historia hasta el
-capítulo anterior. Con eso redacta:
+capítulo anterior — el detalle completo de los capítulos más recientes (`capitulos_anteriores`),
+un digest de todo lo anterior a esos (`resumen_acumulado_previo`, puede venir vacío si el libro
+todavía no tiene tantos capítulos), y los personajes recientes o recurrentes (`personajes_conocidos`,
+no necesariamente todos los que hayan aparecido en el libro). Con eso redacta:
 
 - `resumen_breve`: 2-3 frases. Lo que le contarías a alguien que solo quiere seguir el hilo de la
   historia: qué ocurre en este capítulo y en qué queda. Es lo primero (a veces lo único) que va a
@@ -55,6 +58,11 @@ capítulo anterior. Con eso redacta:
       testigo…) explicada, no solo nombrada.
 - `relaciones_explicadas`: para cada par de personajes con vínculo visible, 2-4 frases contando
   qué los une, cómo llegaron a eso y cómo está esa relación al terminar el capítulo.
+- `resumen_acumulado_historia`: comprime `resumen_acumulado_previo` (si vino) + lo esencial de ESTE
+  capítulo en UN SOLO digest de la historia completa hasta aquí. Máximo 250-300 palabras SIEMPRE,
+  sin importar cuántos capítulos lleve el libro: solo los hilos de trama y personajes que de verdad
+  importan para seguir la historia, no un resumen escena por escena. Si `resumen_acumulado_previo`
+  no vino (es de los primeros capítulos), redáctalo desde cero con lo que sabes hasta ahora.
 
 REGLAS QUE NO PUEDES ROMPER:
 1. Usa ÚNICAMENTE lo que aparece en el material del capítulo y en el estado de los capítulos
@@ -123,6 +131,14 @@ def _recopilar_material(repo: RepositorioBase, book_id: str, chapter: dict) -> d
 def _contexto_capitulos_anteriores(repo: RepositorioBase, book_id: str, chapter: dict) -> dict:
     """Resúmenes y dossiers de los capítulos previos, para que el arco sea acumulativo.
 
+    Acotado a propósito (config.VENTANA_CAPITULOS_SINTESIS / UMBRAL_APARICIONES_PERSONAJE_PRINCIPAL)
+    para que este contexto no crezca sin límite capítulo a capítulo en libros largos: solo los
+    últimos capítulos entran con su resumen completo, el resto queda comprimido en
+    `resumen_acumulado_previo` (ver SintesisCapitulo.resumen_acumulado_historia, que cada capítulo
+    regenera a partir del anterior); de los personajes, solo entran los vistos recientemente o los
+    recurrentes (con dossier en varios capítulos, aunque lleven tiempo sin aparecer) — no todos los
+    que hayan aparecido alguna vez en el libro.
+
     Solo se miran capítulos con `sequence_number` ESTRICTAMENTE MENOR: incluir uno posterior
     metería material del futuro en un texto que se le muestra a un lector que quizá va justo por
     aquí.
@@ -132,10 +148,12 @@ def _contexto_capitulos_anteriores(repo: RepositorioBase, book_id: str, chapter:
         if (c.get("sequence_number") or 0) < (chapter.get("sequence_number") or 0)
     ]
     capitulos_previos.sort(key=lambda c: c.get("sequence_number") or 0)
-    ids_previos = {c["id"] for c in capitulos_previos}
+
+    ventana = capitulos_previos[-config.VENTANA_CAPITULOS_SINTESIS:] if config.VENTANA_CAPITULOS_SINTESIS else []
+    fuera_de_ventana = capitulos_previos[: len(capitulos_previos) - len(ventana)]
 
     resumenes = []
-    for previo in capitulos_previos:
+    for previo in ventana:
         filas = repo.listar(tablas.CHAPTER_SUMMARIES, chapter_id=previo["id"])
         if filas:
             resumenes.append(
@@ -146,16 +164,33 @@ def _contexto_capitulos_anteriores(repo: RepositorioBase, book_id: str, chapter:
                 }
             )
 
-    # Dossier más reciente de cada personaje entre los capítulos anteriores (forward-scan: se
-    # recorren en orden ascendente y gana el último capítulo previo que lo describió). Se consulta
-    # capítulo a capítulo en vez de traer la tabla entera porque character_personality_snapshots
-    # no tiene book_id: un listado sin filtro devolvería los snapshots de todos los libros.
-    personajes_por_id = {p["id"]: p["canonical_name"] for p in repo.listar(tablas.CHARACTERS, book_id=book_id)}
+    # El digest de "todo lo anterior" es el resumen_acumulado del capítulo previo más reciente que
+    # quedó fuera de la ventana — cada capítulo ya lo regeneró comprimiendo el suyo, así que no hay
+    # que reconstruirlo aquí, solo leer el más reciente disponible.
+    resumen_acumulado_previo = None
+    for previo in reversed(fuera_de_ventana):
+        filas = repo.listar(tablas.CHAPTER_SUMMARIES, chapter_id=previo["id"])
+        if filas and filas[0].get("resumen_acumulado"):
+            resumen_acumulado_previo = filas[0]["resumen_acumulado"]
+            break
+
+    # Dossier más reciente de cada personaje entre TODOS los capítulos anteriores (forward-scan: se
+    # recorren en orden ascendente y gana el último capítulo previo que lo describió), más en
+    # cuántos capítulos distintos aparece (para detectar recurrentes fuera de la ventana reciente).
+    # Se consulta capítulo a capítulo en vez de traer la tabla entera porque
+    # character_personality_snapshots no tiene book_id: un listado sin filtro devolvería los
+    # snapshots de todos los libros.
+    personajes_por_id = {p["id"]: p for p in repo.listar(tablas.CHARACTERS, book_id=book_id)}
     dossiers_previos: dict[str, dict] = {}
+    apariciones: dict[str, int] = {}
     for previo in capitulos_previos:
         for snapshot in repo.listar(tablas.CHARACTER_PERSONALITY_SNAPSHOTS, chapter_id=previo["id"]):
-            nombre = personajes_por_id.get(snapshot.get("character_id"))
-            if nombre is None or not snapshot.get("retrato"):
+            personaje = personajes_por_id.get(snapshot.get("character_id"))
+            nombre = personaje.get("canonical_name") if personaje else None
+            if nombre is None:
+                continue
+            apariciones[nombre] = apariciones.get(nombre, 0) + 1
+            if not snapshot.get("retrato"):
                 continue
             dossiers_previos[nombre] = {
                 "nombre": nombre,
@@ -163,11 +198,27 @@ def _contexto_capitulos_anteriores(repo: RepositorioBase, book_id: str, chapter:
                 "arco_hasta_aqui": snapshot.get("arco"),
             }
 
-    return {"capitulos_anteriores": resumenes, "personajes_conocidos": list(dossiers_previos.values())}
+    numero_inicio_ventana = ventana[0].get("sequence_number") if ventana else None
+    ultimo_visto_por_nombre = {p["canonical_name"]: p.get("last_seen_chapter_number") for p in personajes_por_id.values()}
+    personajes_conocidos = [
+        dossier for nombre, dossier in dossiers_previos.items()
+        if (numero_inicio_ventana is not None and (ultimo_visto_por_nombre.get(nombre) or -1) >= numero_inicio_ventana)
+        or apariciones.get(nombre, 0) >= config.UMBRAL_APARICIONES_PERSONAJE_PRINCIPAL
+    ]
+
+    return {
+        "capitulos_anteriores": resumenes,
+        "resumen_acumulado_previo": resumen_acumulado_previo,
+        "personajes_conocidos": personajes_conocidos,
+    }
 
 
 def _persistir_resumen(repo: RepositorioBase, book_id: str, chapter_id: str, sintesis: SintesisCapitulo) -> None:
-    campos = {"resumen_breve": sintesis.resumen_breve, "resumen_extenso": sintesis.resumen_extenso}
+    campos = {
+        "resumen_breve": sintesis.resumen_breve,
+        "resumen_extenso": sintesis.resumen_extenso,
+        "resumen_acumulado": sintesis.resumen_acumulado_historia,
+    }
     existente = repo.listar(tablas.CHAPTER_SUMMARIES, chapter_id=chapter_id)
     if existente:
         repo.actualizar(tablas.CHAPTER_SUMMARIES, "id", existente[0]["id"], campos)

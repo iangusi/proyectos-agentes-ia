@@ -12,18 +12,22 @@ def _escena_unica(texto: str) -> EscenaDetectada:
     )
 
 
-def test_debe_subdividir_solo_si_es_single_scene_y_supera_el_umbral():
+def test_debe_subdividir_segun_solo_el_umbral_de_palabras():
     corta = _escena_unica("Elena caminó por la playa.")
     assert paso.debe_subdividir(corta) is False
 
     larga = _escena_unica("palabra " * 1000)
     assert paso.debe_subdividir(larga) is True
 
-    larga_pero_por_separador = EscenaDetectada(
+
+def test_debe_subdividir_tambien_para_escenas_de_separador_explicito():
+    """Una escena ya delimitada por separadores explícitos puede ser igual de larga que una
+    SINGLE_SCENE, y también necesita subdividirse antes de paso_13 (ver runner.py)."""
+    larga_por_separador = EscenaDetectada(
         sequence_number=0, title=None, content_text="palabra " * 1000, start_offset=0,
         end_offset=8000, detection_method="separator", boundary_confidence=1.0,
     )
-    assert paso.debe_subdividir(larga_pero_por_separador) is False
+    assert paso.debe_subdividir(larga_por_separador) is True
 
 
 def test_dividir_con_llm_usa_los_limites_devueltos(monkeypatch):

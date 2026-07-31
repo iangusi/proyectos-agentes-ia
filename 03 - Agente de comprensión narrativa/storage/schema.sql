@@ -323,3 +323,9 @@ ALTER TABLE scenes ADD COLUMN IF NOT EXISTS notas_personajes JSONB NOT NULL DEFA
 ALTER TABLE books ADD COLUMN IF NOT EXISTS pending_operation TEXT
     CHECK (pending_operation IS NULL OR pending_operation IN ('', 'initial', 'add_chapter'));
 ALTER TABLE books ADD COLUMN IF NOT EXISTS pending_source_path TEXT;
+
+-- Digest acumulado de la historia hasta este capítulo (tamaño acotado, ver
+-- llm/schemas_sintesis.py::SintesisCapitulo.resumen_acumulado_historia): evita que el contexto de
+-- la síntesis del siguiente capítulo tenga que concatenar el resumen_breve de TODOS los capítulos
+-- anteriores sin límite en libros largos.
+ALTER TABLE chapter_summaries ADD COLUMN IF NOT EXISTS resumen_acumulado TEXT;

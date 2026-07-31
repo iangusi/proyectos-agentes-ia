@@ -46,3 +46,7 @@ class SintesisCapitulo(BaseModel):
     resumen_extenso: str
     dossiers: list[DossierPersonajeCapitulo] = []
     relaciones_explicadas: list[RelacionExplicada] = []
+    # Digest de TODA la historia hasta este capítulo, tamaño acotado sin importar cuántos capítulos
+    # lleve el libro: alimenta la síntesis del SIGUIENTE capítulo en vez de reenviar cada resumen
+    # anterior sin límite (ver paso_14b_chapter_synthesis.py::_contexto_capitulos_anteriores).
+    resumen_acumulado_historia: str

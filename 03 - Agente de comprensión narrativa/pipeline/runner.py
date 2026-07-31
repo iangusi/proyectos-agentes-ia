@@ -93,8 +93,18 @@ def _detectar_y_persistir_escenas(repo: RepositorioBase, book_id: str, capitulo:
 
     with _paso(repo, book_id, StepName.SCENE_DETECTION.value) as metrics:
         escenas_detectadas = paso_06_scene_detection.ejecutar(capitulo["content_text"])
-        if len(escenas_detectadas) == 1 and paso_06b_scene_detection_llm.debe_subdividir(escenas_detectadas[0]):
-            escenas_detectadas = paso_06b_scene_detection_llm.dividir_con_llm(escenas_detectadas[0])
+        # Cada escena candidata se evalúa por separado (no solo cuando el capítulo entero es una
+        # única escena): una escena entre separadores explícitos puede ser igual de larga y
+        # también necesita subdividirse antes de pasar por el análisis narrativo (paso 13).
+        expandidas = []
+        for escena in escenas_detectadas:
+            if paso_06b_scene_detection_llm.debe_subdividir(escena):
+                expandidas.extend(paso_06b_scene_detection_llm.dividir_con_llm(escena))
+            else:
+                expandidas.append(escena)
+        for indice, escena in enumerate(expandidas):
+            escena.sequence_number = indice
+        escenas_detectadas = expandidas
         metrics["scenes_detected"] = len(escenas_detectadas)
 
     with _paso(repo, book_id, StepName.SCENE_PERSISTENCE.value) as metrics:

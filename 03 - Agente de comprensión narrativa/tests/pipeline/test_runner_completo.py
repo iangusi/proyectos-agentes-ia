@@ -70,6 +70,7 @@ def _fake_generar_structured(prompt, schema, **opciones):
                     rol_en_la_historia="Protagonista: es quien empuja la investigación.",
                 )
             ],
+            resumen_acumulado_historia="Lo que ha pasado hasta ahora.",
         )
     raise AssertionError(f"schema inesperado: {schema}")
 

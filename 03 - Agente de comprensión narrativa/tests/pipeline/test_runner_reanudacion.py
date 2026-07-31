@@ -42,7 +42,7 @@ class _ContadorLlamadas:
             return AnalisisLimitesEscena(limites=[])
         if schema is SintesisCapitulo:
             self.llamadas_sintesis += 1
-            return SintesisCapitulo(resumen_breve="resumen breve", resumen_extenso="resumen extenso")
+            return SintesisCapitulo(resumen_breve="resumen breve", resumen_extenso="resumen extenso", resumen_acumulado_historia="acumulado")
         raise AssertionError(f"schema inesperado: {schema}")
 
 

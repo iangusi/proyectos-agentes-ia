@@ -20,10 +20,10 @@ es una sola escena, responde con una lista de límites vacía."""
 
 
 def debe_subdividir(escena: EscenaDetectada) -> bool:
-    return (
-        escena.detection_method == DetectionMethod.SINGLE_SCENE.value
-        and len(escena.content_text.split()) >= _UMBRAL_PALABRAS_PARA_SUBDIVIDIR
-    )
+    """Se aplica sin importar `detection_method`: una escena entre separadores explícitos puede
+    ser tan larga como una detectada como SINGLE_SCENE, y en ambos casos una escena de miles de
+    palabras exige una extracción (paso 13) demasiado grande para una sola llamada al LLM."""
+    return len(escena.content_text.split()) >= _UMBRAL_PALABRAS_PARA_SUBDIVIDIR
 
 
 def dividir_con_llm(escena: EscenaDetectada) -> list[EscenaDetectada]:

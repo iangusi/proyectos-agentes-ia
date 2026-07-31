@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   Background,
   Handle,
+  MiniMap,
   NodeToolbar,
   Panel,
   Position,
@@ -283,6 +284,8 @@ export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [
           fitView
         >
           <Background />
+
+          <MiniMap pannable zoomable nodeColor={(nodo) => COLOR_POR_TIPO[(nodo.data as DatosNodo).tipo] ?? "#888"} />
 
           <Panel position="top-left" className="grafo-panel">
             <div onKeyDown={buscarYCentrar}>

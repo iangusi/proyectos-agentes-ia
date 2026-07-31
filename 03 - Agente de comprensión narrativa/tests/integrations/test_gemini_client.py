@@ -26,11 +26,12 @@ class _EsquemaSaludo(BaseModel):
 
 
 class _ModelsFalso:
-    def __init__(self, respuesta_texto=None, excepcion=None, embedding=None, secuencia_excepciones=None):
+    def __init__(self, respuesta_texto=None, excepcion=None, embedding=None, secuencia_excepciones=None, secuencia_textos=None):
         self._respuesta_texto = respuesta_texto
         self._excepcion = excepcion
         self._embedding = embedding
         self._secuencia_excepciones = list(secuencia_excepciones or [])
+        self._secuencia_textos = list(secuencia_textos) if secuencia_textos is not None else None
         self.llamadas_generate_content = []
         self.llamadas_embed_content = []
 
@@ -43,7 +44,8 @@ class _ModelsFalso:
     def generate_content(self, **kwargs):
         self.llamadas_generate_content.append(kwargs)
         self._quizas_lanzar()
-        return SimpleNamespace(text=self._respuesta_texto)
+        texto = self._secuencia_textos.pop(0) if self._secuencia_textos is not None else self._respuesta_texto
+        return SimpleNamespace(text=texto, candidates=[SimpleNamespace(finish_reason="MAX_TOKENS", safety_ratings=None)], prompt_feedback=None)
 
     def embed_content(self, **kwargs):
         self.llamadas_embed_content.append(kwargs)
@@ -163,6 +165,60 @@ def test_agota_reintentos_de_server_error_y_lanza_error_gemini(monkeypatch):
         gemini_client.generar_structured("di hola", _EsquemaSaludo)
 
     assert len(falso.models.llamadas_generate_content) == 3  # se agotaron los intentos
+
+
+def test_reintenta_ante_respuesta_vacia_y_eventualmente_tiene_exito(monkeypatch):
+    monkeypatch.setattr(gemini_client.time, "sleep", lambda segundos: None)
+    monkeypatch.setattr(config, "MAX_INTENTOS_LLM", 3)
+    falso = _ClienteFalso(secuencia_textos=[None, "", '{"mensaje": "hola"}'])
+    _usar_un_cliente(falso)
+
+    resultado = gemini_client.generar_structured("di hola", _EsquemaSaludo)
+
+    assert resultado.mensaje == "hola"
+    assert len(falso.models.llamadas_generate_content) == 3  # 2 respuestas vacías + 1 con texto
+
+
+def test_agota_reintentos_de_respuesta_vacia_y_lanza_error_gemini_con_finish_reason(monkeypatch):
+    monkeypatch.setattr(gemini_client.time, "sleep", lambda segundos: None)
+    monkeypatch.setattr(config, "MAX_INTENTOS_LLM", 3)
+    falso = _ClienteFalso(respuesta_texto=None)
+    _usar_un_cliente(falso)
+
+    with pytest.raises(ErrorGemini, match="MAX_TOKENS"):
+        gemini_client.generar_structured("di hola", _EsquemaSaludo)
+
+    assert len(falso.models.llamadas_generate_content) == 3  # se agotaron los intentos
+
+
+def test_respuesta_vacia_no_rota_de_key(monkeypatch):
+    """A diferencia de la cuota, una respuesta vacía no es un problema de la key: no debe rotar."""
+    monkeypatch.setattr(gemini_client.time, "sleep", lambda segundos: None)
+    monkeypatch.setattr(config, "MAX_INTENTOS_LLM", 2)
+    falso_1 = _ClienteFalso(respuesta_texto=None)
+    falso_2 = _ClienteFalso(respuesta_texto='{"mensaje": "hola"}')
+    gemini_client._clientes = [falso_1, falso_2]
+
+    with pytest.raises(ErrorGemini):
+        gemini_client.generar_structured("di hola", _EsquemaSaludo)
+
+    assert len(falso_1.models.llamadas_generate_content) == 2  # agotó sus propios reintentos
+    assert len(falso_2.models.llamadas_generate_content) == 0  # nunca se probó la otra key
+
+
+def test_envia_thinking_config_solo_cuando_se_pide_max_output_tokens(monkeypatch):
+    monkeypatch.setattr(config, "THINKING_BUDGET_TOKENS", 2048)
+    falso = _ClienteFalso(respuesta_texto='{"mensaje": "hola"}')
+    _usar_un_cliente(falso)
+
+    gemini_client.generar_structured("di hola", _EsquemaSaludo, max_output_tokens=4096)
+    configuracion = falso.models.llamadas_generate_content[0]["config"]
+    assert configuracion.thinking_config.thinking_budget == 2048
+
+    falso.models.llamadas_generate_content.clear()
+    gemini_client.generar_structured("di hola", _EsquemaSaludo)
+    configuracion = falso.models.llamadas_generate_content[0]["config"]
+    assert configuracion.thinking_config is None
 
 
 def test_no_reintenta_ante_error_de_cliente_no_transitorio(monkeypatch):

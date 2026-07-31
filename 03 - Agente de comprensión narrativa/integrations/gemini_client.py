@@ -69,6 +69,27 @@ def _es_error_servidor_transitorio(e: Exception) -> bool:
     return isinstance(e, genai_errors.ServerError)
 
 
+class _RespuestaVacia(Exception):
+    """Señal interna: Gemini respondió sin `text` (típicamente porque el thinking automático de
+    los modelos Gemini 3 se comió todo `max_output_tokens` antes de emitir el JSON, o por un
+    bloqueo de seguridad). Nunca escapa de `generar_structured` — `_llamar_con_rotacion` la trata
+    como transitoria y reintenta en la misma key antes de rendirse."""
+
+
+def _describir_respuesta_vacia(respuesta) -> str:
+    candidatos = getattr(respuesta, "candidates", None) or []
+    candidato = candidatos[0] if candidatos else None
+    finish_reason = getattr(candidato, "finish_reason", None) if candidato else None
+    safety_ratings = getattr(candidato, "safety_ratings", None) if candidato else None
+    prompt_feedback = getattr(respuesta, "prompt_feedback", None)
+    partes = [f"finish_reason={finish_reason}"]
+    if safety_ratings:
+        partes.append(f"safety_ratings={safety_ratings}")
+    if prompt_feedback:
+        partes.append(f"prompt_feedback={prompt_feedback}")
+    return "Gemini no devolvió texto (" + ", ".join(partes) + ")"
+
+
 def _reparar_mojibake(texto: str) -> str:
     """Repara un mojibake ocasional observado en respuestas reales de Gemini: caracteres
     acentuados emitidos como si sus bytes UTF-8 fueran cada uno un carácter Latin-1 separado
@@ -114,7 +135,9 @@ def _llamar_con_rotacion(construir_llamada: Callable[[object], R]) -> R:
                     if _es_error_cuota(e):
                         logger.warning("Gemini: clave #%d sin cuota, rotando a la siguiente.", indice + 1)
                         break
-                    if _es_error_servidor_transitorio(e) and intento < config.MAX_INTENTOS_LLM:
+                    if isinstance(e, _RespuestaVacia):
+                        logger.warning("Gemini: intento %d/%d sin texto en la respuesta (%s).", intento, config.MAX_INTENTOS_LLM, e)
+                    if (_es_error_servidor_transitorio(e) or isinstance(e, _RespuestaVacia)) and intento < config.MAX_INTENTOS_LLM:
                         time.sleep(2**intento)
                         continue
                     raise
@@ -152,13 +175,17 @@ def generar_structured(
             opciones["temperature"] = temperature
         if max_output_tokens is not None:
             opciones["max_output_tokens"] = max_output_tokens
+            opciones["thinking_config"] = types.ThinkingConfig(thinking_budget=config.THINKING_BUDGET_TOKENS)
 
         def _llamada(cliente):
-            return cliente.models.generate_content(
+            respuesta = cliente.models.generate_content(
                 model=config.MODEL_ID,
                 contents=prompt,
                 config=types.GenerateContentConfig(**opciones),
             )
+            if not respuesta.text:
+                raise _RespuestaVacia(_describir_respuesta_vacia(respuesta))
+            return respuesta
 
         respuesta = _llamar_con_rotacion(_llamada)
         return schema.model_validate_json(_reparar_mojibake(respuesta.text))
