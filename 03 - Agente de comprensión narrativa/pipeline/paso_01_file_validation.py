@@ -6,8 +6,10 @@ responsabilidad de services/libros_service.py (necesita consultar books.source_h
 from dataclasses import dataclass, field
 from pathlib import Path
 import hashlib
+import zipfile
 
 import config
+from pipeline import _epub_utils
 
 
 @dataclass
@@ -35,8 +37,9 @@ def ejecutar(ruta_archivo: Path, filename_original: str) -> ResultadoValidacion:
         errores.append("archivo vacío")
     if byte_size > config.MAX_UPLOAD_BYTES:
         errores.append(f"excede el tamaño máximo de {config.MAX_UPLOAD_MB}MB")
-    if not filename_original.lower().endswith(".txt"):
-        errores.append("extensión no soportada: solo se acepta .txt en este prototipo")
+    es_epub = filename_original.lower().endswith(".epub")
+    if not filename_original.lower().endswith((".txt", ".epub")):
+        errores.append("extensión no soportada: solo se acepta .txt o .epub en este prototipo")
 
     contenido_bytes = ruta_archivo.read_bytes()
     sha256 = hashlib.sha256(contenido_bytes).hexdigest()
@@ -44,15 +47,29 @@ def ejecutar(ruta_archivo: Path, filename_original: str) -> ResultadoValidacion:
     detected_type: str | None = None
     encoding: str | None = None
     character_estimate: int | None = None
-    try:
-        texto = contenido_bytes.decode("utf-8")
-        detected_type = "text/plain"
-        encoding = "utf-8"
-        character_estimate = len(texto)
-        if character_estimate < config.MIN_CARACTERES_VALIDOS:
-            errores.append("el contenido textual es demasiado corto para ser un libro válido")
-    except UnicodeDecodeError:
-        errores.append("el archivo no es UTF-8 válido")
+    if es_epub:
+        if not zipfile.is_zipfile(ruta_archivo):
+            errores.append("el archivo EPUB está corrupto o no se pudo leer")
+        else:
+            try:
+                texto = _epub_utils.extraer_texto_plano(ruta_archivo)
+                detected_type = "application/epub+zip"
+                encoding = "utf-8"
+                character_estimate = len(texto)
+                if character_estimate < config.MIN_CARACTERES_VALIDOS:
+                    errores.append("el contenido textual es demasiado corto para ser un libro válido")
+            except _epub_utils.ErrorEpubInvalido:
+                errores.append("el archivo EPUB está corrupto o no se pudo leer")
+    else:
+        try:
+            texto = contenido_bytes.decode("utf-8")
+            detected_type = "text/plain"
+            encoding = "utf-8"
+            character_estimate = len(texto)
+            if character_estimate < config.MIN_CARACTERES_VALIDOS:
+                errores.append("el contenido textual es demasiado corto para ser un libro válido")
+        except UnicodeDecodeError:
+            errores.append("el archivo no es UTF-8 válido")
 
     return ResultadoValidacion(
         valid=len(errores) == 0,

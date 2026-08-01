@@ -5,6 +5,7 @@ from pathlib import Path
 import hashlib
 
 import config
+from pipeline import _epub_utils
 
 _MARCADORES_MOJIBAKE = ("Ã", "Â")
 
@@ -43,8 +44,10 @@ def _reparar_mojibake(texto: str) -> str:
 
 
 def ejecutar(ruta_archivo: Path, book_id: str) -> ResultadoExtraccion:
-    contenido_bytes = ruta_archivo.read_bytes()
-    texto = contenido_bytes.decode("utf-8")
+    if ruta_archivo.suffix.lower() == ".epub":
+        texto = _epub_utils.extraer_texto_plano(ruta_archivo)
+    else:
+        texto = ruta_archivo.read_bytes().decode("utf-8")
     texto = _retirar_marcas_tecnicas(texto)
     texto = _reparar_mojibake(texto)
 

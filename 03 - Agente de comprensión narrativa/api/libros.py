@@ -32,7 +32,8 @@ async def subir_libro(
     repo = obtener_repositorio()
     vector_repo = obtener_repositorio_vectorial()
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as tmp:
+    suffix = Path(archivo.filename or "").suffix or ".txt"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         tmp.write(await archivo.read())
         ruta_temporal = Path(tmp.name)
 

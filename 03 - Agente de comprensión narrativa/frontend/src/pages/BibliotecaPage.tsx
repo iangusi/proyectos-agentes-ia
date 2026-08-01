@@ -59,9 +59,9 @@ export function BibliotecaPage() {
       {mostrarForm && (
         <section className="tarjeta">
           <h2>Subir un libro nuevo</h2>
-          <p className="ayuda">Solo archivos .txt en UTF-8, hasta 10MB, por ahora.</p>
+          <p className="ayuda">Archivos .txt (UTF-8) o .epub, hasta 10MB, por ahora.</p>
           <div className="form-subir">
-            <input type="file" accept=".txt" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+            <input type="file" accept=".txt,.epub" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
             <input type="text" placeholder="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
             <input type="text" placeholder="Autor (opcional)" value={autor} onChange={(e) => setAutor(e.target.value)} />
             <button onClick={subir} disabled={subirLibro.isPending}>
