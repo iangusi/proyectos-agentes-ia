@@ -83,18 +83,20 @@ export function PersonajePopover({ bookId, characterId, ultimoCapitulo, onClose 
             {ficha.evolucion_personalidad.length > 0 && (
               <div className="personaje-popover-seccion">
                 <h4>Evolución del personaje</h4>
-                <div className="popover-evo-timeline">
-                  {ficha.evolucion_personalidad.map((snapshot, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      className={`popover-evo-nodo ${snapshotActivoIdx === index ? "activo" : ""}`}
-                      onClick={() => setSnapshotActivoIdx(index)}
-                      title={`Capítulo ${snapshot.chapter_number}`}
-                    >
-                      {snapshot.chapter_number}
-                    </button>
-                  ))}
+                <div className="popover-evo-timeline-scroll">
+                  <div className="popover-evo-timeline">
+                    {ficha.evolucion_personalidad.map((snapshot, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        className={`popover-evo-nodo ${snapshotActivoIdx === index ? "activo" : ""}`}
+                        onClick={() => setSnapshotActivoIdx(index)}
+                        title={`Capítulo ${snapshot.chapter_number}`}
+                      >
+                        {snapshot.chapter_number}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {activeSnapshot && (
                   <div className="popover-evo-detalle">

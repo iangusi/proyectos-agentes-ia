@@ -285,7 +285,7 @@ export function GrafoRelaciones({ grafo, resaltarId, ultimoCapitulo, eventos = [
         >
           <Background />
 
-          <MiniMap pannable zoomable nodeColor={(nodo) => COLOR_POR_TIPO[(nodo.data as DatosNodo).tipo] ?? "#888"} />
+          <MiniMap pannable zoomable nodeColor={(nodo) => COLOR_POR_TIPO[(nodo.data as DatosNodo).tipo] ?? "#b32c2c"} />
 
           <Panel position="top-left" className="grafo-panel">
             <div onKeyDown={buscarYCentrar}>
