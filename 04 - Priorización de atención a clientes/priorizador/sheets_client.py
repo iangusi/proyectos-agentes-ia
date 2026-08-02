@@ -38,7 +38,10 @@ class ClienteSheets:
     def leer_hoja(self, nombre: str) -> list[dict]:
         def _operacion():
             worksheet = self._spreadsheet.worksheet(nombre)
-            return worksheet.get_all_records()
+            # UNFORMATTED_VALUE evita que get_all_records() lea el número ya renderizado
+            # según el locale del Sheet (p.ej. "0,3" en es_ES) y lo malinterprete como
+            # entero (la coma se confunde con separador de miles al re-parsear a número).
+            return worksheet.get_all_records(value_render_option="UNFORMATTED_VALUE")
 
         return _con_reintentos(_operacion)
 

@@ -63,10 +63,13 @@ class ConfiguracionNegocio:
     rangos_clasificacion: list[RangoClasificacion]
 
     def clasificar(self, score: float) -> str:
-        for rango in self.rangos_clasificacion:
-            if rango.minimo <= score <= rango.maximo:
-                return rango.clasificacion
-        return self.rangos_clasificacion[-1].clasificacion
+        candidatos = sorted(self.rangos_clasificacion, key=lambda r: r.minimo)
+        clasificacion = candidatos[0].clasificacion
+        for rango in candidatos:
+            if score < rango.minimo:
+                break
+            clasificacion = rango.clasificacion
+        return clasificacion
 
 
 def _leer_o_bootstrapear(cliente: ClienteSheets, nombre: str, filas_default: list[dict]) -> list[dict]:
