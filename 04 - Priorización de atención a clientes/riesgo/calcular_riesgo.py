@@ -21,7 +21,7 @@ def _imprimir_resumen(resultado: ResultadoRiesgoCliente, factores: list[str]) ->
         print(f"  - {factor}")
 
 
-def calcular_riesgo() -> None:
+def calcular_riesgo() -> list[dict]:
     cliente_sheets = ClienteSheets()
 
     print("Cargando configuración de riesgo...")
@@ -55,6 +55,7 @@ def calcular_riesgo() -> None:
     print("\nEscribiendo pestaña Riesgo...")
     cliente_sheets.escribir_hoja("Riesgo", filas_salida)
     print(f"Listo: {len(filas_salida)} clientes evaluados.")
+    return filas_salida
 
 
 if __name__ == "__main__":

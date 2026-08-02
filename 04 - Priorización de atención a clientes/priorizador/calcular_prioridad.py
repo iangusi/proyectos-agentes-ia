@@ -20,7 +20,7 @@ def _imprimir_resumen(resultado, cliente: dict, factores: list[str]) -> None:
         print(f"  - {factor}")
 
 
-def calcular_prioridad() -> None:
+def calcular_prioridad() -> list[dict]:
     cliente_sheets = ClienteSheets()
 
     print("Cargando configuración de negocio...")
@@ -50,6 +50,7 @@ def calcular_prioridad() -> None:
     print("\nEscribiendo pestaña Priorizacion...")
     cliente_sheets.escribir_hoja("Priorizacion", filas_salida)
     print(f"Listo: {len(filas_salida)} clientes priorizados.")
+    return filas_salida
 
 
 if __name__ == "__main__":
